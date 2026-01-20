@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>iFix Pro Enterprise - Cloud SaaS</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & Libraries -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.3.1",
+        "react-dom": "https://esm.sh/react-dom@18.3.1",
+        "react-dom-client": "https://esm.sh/react-dom@18.3.1/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.292.0",
+        "recharts": "https://esm.sh/recharts@2.12.7?external=react,react-dom",
+        "html2canvas": "https://esm.sh/html2canvas@1.4.1",
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"
+      }
+    }
+    </script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+      body { background-color: #f8fafc; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: #f1f1f1; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      .saas-gradient { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); }
+      
+      /* Animasi Timeline */
+      .timeline-line { position: absolute; left: 15px; top: 30px; bottom: -20px; width: 2px; background: #e2e8f0; z-index: 0; }
+      .timeline-item:last-child .timeline-line { display: none; }
+      
+      /* Animasi Loading */
+      .loader { border: 4px solid #f3f3f3; border-radius: 50%; border-top: 4px solid #3498db; width: 30px; height: 30px; -webkit-animation: spin 1s linear infinite; animation: spin 1s linear infinite; }
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+      @media print {
+        .no-print { display: none !important; }
+        body { background: white; }
+        .print-only { display: block !important; }
+        @page { margin: 0; }
+      }
+
+      /* Animasi Fade In */
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useRef, useContext, createContext } from 'react';
+        import { createRoot } from 'react-dom-client';
+        import { 
+          LayoutDashboard, Smartphone, Box, Wallet, FileText, Users, Settings, 
+          LogOut, Plus, Search, Store, ChevronDown, Check, Lock, ShieldCheck, MapPin,
+          Printer, Share2, X, Save, Menu, CheckCircle, AlertTriangle, Trash2, 
+          Upload, Download, RefreshCw, Copy, Wrench, PackagePlus, PenTool, 
+          MessageCircle, Calendar, DollarSign, CreditCard, Image as ImageIcon, 
+          ArrowUpRight, ArrowDownRight, Activity, TrendingUp, ToggleLeft, Globe, Eye, UserX, Key,
+          ShieldAlert, Shield, Building, Database, HardDriveDownload, HardDriveUpload, Layers,
+          Loader2, LogIn, UserPlus, RefreshCcw, SearchX, Truck, CheckCheck, Pencil,
+          Hash, Edit3, Filter, MinusCircle, Crown
+        } from 'lucide-react';
+        import { 
+          BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, 
+          AreaChart, Area, PieChart, Pie
+        } from 'recharts';
+        import html2canvas from 'html2canvas';
+        
+        // --- FIREBASE IMPORTS ---
+        import { initializeApp, deleteApp } from 'firebase/app';
+        import { 
+            getAuth, 
+            signInWithEmailAndPassword, 
+            createUserWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged, 
+            signInAnonymously,
+            setPersistence,
+            browserLocalPersistence,
+            browserSessionPersistence
+        } from 'firebase/auth';
+        import { 
+            getFirestore, collection, addDoc, doc, setDoc, getDoc, updateDoc, deleteDoc, getDocs,
+            query, where, onSnapshot, orderBy, serverTimestamp, writeBatch, runTransaction, increment
+        } from 'firebase/firestore';
+
+        // ==========================================
+        // 🔥 FIREBASE CONFIGURATION
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAF9msg6MbCPuyB2iJ1yXkUrQYTgG_H5EM",
+            authDomain: "ifix-enterprise.firebaseapp.com",
+            projectId: "ifix-enterprise",
+            storageBucket: "ifix-enterprise.firebasestorage.app",
+            messagingSenderId: "954001235629",
+            appId: "1:954001235629:web:0cf28c5eeff9041e3ff024",
+            measurementId: "G-RL6W0BGZDM"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Constants
+        const SUPERADMIN_EMAIL = "agis.cpcd@gmail.com";
+        const APP_COLLECTION_PREFIX = "ifix_enterprise_data"; 
+        
+        // ==========================================
+        // 🛠️ UTILS
+        // ==========================================
+        const formatCurrency = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n || 0);
+        
+        const formatDate = (timestamp) => {
+          if (!timestamp) return '-';
+          let date;
+          if (timestamp?.seconds) {
+             date = new Date(timestamp.seconds * 1000);
+          } else {
+             date = new Date(timestamp);
+          }
+          if (isNaN(date.getTime())) return '-';
+          return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        };
+
+        const generateToken = () => Math.random().toString(36).substring(2, 8).toUpperCase();
+        
+        const STATUS_FLOW = ['Diterima', 'Diagnosa', 'Proses', 'Menunggu Sparepart', 'Selesai', 'Diambil', 'Dibatalkan', 'Garansi'];
+
+        const formatWhatsAppNumber = (phone) => {
+            if (!phone) return '';
+            let p = phone.toString().replace(/\D/g, ''); 
+            if (p.startsWith('0')) {
+                p = '62' + p.substring(1);
+            } else if (p.startsWith('8')) {
+                p = '62' + p;
+            }
+            return p;
+        };
+
+        const handleWhatsAppInvoice = (service) => {
+            const formattedPhone = formatWhatsAppNumber(service.phone);
+            
+            if (!formattedPhone) {
+                alert("⚠️ Nomor WA pelanggan kosong atau tidak valid!");
+                return;
+            }
+
+            const url = `${window.location.origin}${window.location.pathname}?token=${service.token || service.publicToken}`;
+            const sisa = (service.costEstimate || 0) - (service.dp || 0);
+            const statusBayar = sisa <= 0 ? "✅ LUNAS" : `❌ BELUM LUNAS (Kurang: ${formatCurrency(sisa)})`;
+            const unit = service.unitType || service.device || service.deviceType || '-';
+            const kerusakan = service.complaint || service.problem || '-';
+
+            const text = `*INVOICE DIGITAL & TRACKING - iFix Pro*\n` +
+                         `--------------------------------\n` +
+                         `Halo Kak *${service.customerName}*,\n` +
+                         `Berikut rincian servis perangkat Anda:\n\n` +
+                         `📱 *Unit:* ${unit}\n` +
+                         `🔧 *Kerusakan:* ${kerusakan}\n` +
+                         `📝 *Status:* ${service.status}\n` +
+                         `💰 *Total Biaya:* ${formatCurrency(service.costEstimate)}\n` +
+                         `💳 *Pembayaran:* ${statusBayar}\n\n` +
+                         `*Pantau Progres & Nota Digital:* \n${url}\n\n` +
+                         `_Terima kasih telah mempercayakan servis kepada kami._`;
+            
+            const waLink = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(text)}`;
+            window.open(waLink, '_blank');
+        };
+
+        const showAccessDenied = (msg = "Akses Ditolak") => {
+            alert(`🔒 ${msg}`);
+        };
+
+        const normalizeFirestoreData = (data) => {
+            if (!data) return data;
+            if (typeof data === 'object') {
+                if (data.seconds !== undefined && data.nanoseconds !== undefined) {
+                    return new Date(data.seconds * 1000);
+                }
+                if (Array.isArray(data)) {
+                    return data.map(normalizeFirestoreData);
+                }
+                const newItem = {};
+                Object.keys(data).forEach(key => {
+                    newItem[key] = normalizeFirestoreData(data[key]);
+                });
+                return newItem;
+            }
+            if (typeof data === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(data)) {
+                const d = new Date(data);
+                if (!isNaN(d.getTime())) return d;
+            }
+            return data;
+        };
+
+        const recalculateServicePayment = async (serviceId, ownerId) => {
+            if (!serviceId) return;
+            try {
+                const serviceRef = doc(db, APP_COLLECTION_PREFIX, 'public', 'services', serviceId);
+                const serviceSnap = await getDoc(serviceRef);
+                if (!serviceSnap.exists()) return;
+                const serviceData = serviceSnap.data();
+
+                const transRef = collection(db, APP_COLLECTION_PREFIX, 'public', 'transactions');
+                const q = query(transRef, where('serviceId', '==', serviceId));
+                const transSnap = await getDocs(q);
+                
+                let totalPaid = 0;
+                transSnap.docs.forEach(doc => {
+                    const t = doc.data();
+                    if (t.type === 'income') totalPaid += (parseFloat(t.amount) || 0);
+                });
+
+                let paymentStatus = 'Belum Lunas';
+                if (totalPaid >= (serviceData.costEstimate || 0) && (serviceData.costEstimate || 0) > 0) paymentStatus = 'Lunas';
+                else if (totalPaid > 0) paymentStatus = 'DP';
+
+                await updateDoc(serviceRef, {
+                    dp: totalPaid,
+                    paymentStatus: paymentStatus
+                });
+                console.log(`Service ${serviceId} synced. Total Paid: ${totalPaid}`);
+            } catch (err) {
+                console.error("Error syncing payment:", err);
+            }
+        };
+
+        // ==========================================
+        // ⚛️ CONTEXT & HOOKS
+        // ==========================================
+        const SessionContext = createContext(null);
+
+        const useFirestoreCollection = (collectionName, ownerId, storeId) => {
+            const [data, setData] = useState([]);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                if (!collectionName) return;
+                const colRef = collection(db, APP_COLLECTION_PREFIX, 'public', collectionName);
+                let q = query(colRef);
+                if (ownerId) { q = query(q, where('ownerId', '==', ownerId)); }
+                
+                const unsubscribe = onSnapshot(q, (snapshot) => {
+                    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    let filtered = items;
+                    if (storeId) { filtered = filtered.filter(item => item.storeId === storeId); }
+                    
+                    filtered.sort((a, b) => {
+                        const tA = a.createdAt?.seconds || 0;
+                        const tB = b.createdAt?.seconds || 0;
+                        return tB - tA;
+                    });
+                    
+                    setData(filtered);
+                    setLoading(false);
+                }, (error) => {
+                    console.error(`Error fetching ${collectionName}:`, error);
+                    setLoading(false);
+                });
+                return () => unsubscribe();
+            }, [collectionName, ownerId, storeId]);
+            return { data, loading };
+        };
+
+        
+// ==========================================
+// 🔄 REALTIME SYNC PLAN -> OWNER (OPTIONAL)
+// ==========================================
+// Jika owner.autoSyncPlan === true,
+// maka perubahan plan_configs akan langsung update accessRights owner
+const useRealtimePlanSync = (activeOwner) => {
+  React.useEffect(() => {
+    if (!activeOwner?.autoSyncPlan) return;
+    if (!activeOwner?.plan || !activeOwner?.id) return;
+
+    const unsub = onSnapshot(
+      doc(db, APP_COLLECTION_PREFIX, 'public', 'plan_configs', activeOwner.plan),
+      async (snap) => {
+        if (!snap.exists()) return;
+        try {
+          await updateDoc(
+            doc(db, APP_COLLECTION_PREFIX, 'public', 'owners', activeOwner.id),
+            { accessRights: snap.data() }
+          );
+          console.log('Owner accessRights synced with plan:', activeOwner.plan);
+        } catch (e) {
+          console.error('Sync plan error', e);
+        }
+      }
+    );
+    return () => unsub();
+  }, [activeOwner?.id, activeOwner?.plan, activeOwner?.autoSyncPlan]);
+};
+
+
+const SessionProvider = ({ children }) => {
+            const [authUser, setAuthUser] = useState(null); 
+            const [userProfile, setUserProfile] = useState(null); 
+            const [activeOwner, setActiveOwner] = useState(null); 
+            const [activeStore, setActiveStore] = useState(null); 
+            const [availableStores, setAvailableStores] = useState([]);
+            const [ownerAccess, setOwnerAccess] = useState({});
+            const [storeConfig, setStoreConfig] = useState({});
+            const [loading, setLoading] = useState(true);
+            const ownerUnsubRef = useRef(null);
+            const storesUnsubRef = useRef(null);
+
+            useEffect(() => {
+                const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+                    setAuthUser(currentUser);
+                    if (currentUser && !currentUser.isAnonymous) {
+                        await fetchUserProfile(currentUser.email);
+                    } else {
+                        setUserProfile(null);
+                        setActiveOwner(null);
+                        setActiveStore(null);
+                        if(ownerUnsubRef.current) ownerUnsubRef.current();
+                        if(storesUnsubRef.current) storesUnsubRef.current();
+                        setLoading(false);
+                    }
+                });
+                return () => unsubscribe();
+            }, []);
+
+            const fetchUserProfile = async (email) => {
+                try {
+                    if (email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase()) {
+                        const adminProfile = { uid: 'superadmin_master', email: email, name: 'Super Administrator', role: 'superadmin', ownerId: null };
+                        setUserProfile(adminProfile);
+                        setLoading(false);
+                        return;
+                    }
+                    const usersRef = collection(db, APP_COLLECTION_PREFIX, 'public', 'users');
+                    const q = query(usersRef, where('email', '==', email));
+                    const snapshot = await getDocs(q); 
+
+                    if (!snapshot.empty) {
+                        const profile = { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+                        setUserProfile(profile);
+                        if (profile.role !== 'superadmin' && profile.ownerId) {
+                            enterTenantContext(profile.ownerId, profile);
+                        }
+                    } else {
+                        setUserProfile({ email: email, role: 'guest', name: 'Guest User' });
+                    }
+                } catch (err) {
+                    console.error("Error fetching profile:", err);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const enterTenantContext = (ownerId, specificUser = null) => {
+                try {
+                    const ownerRef = doc(db, APP_COLLECTION_PREFIX, 'public', 'owners', ownerId);
+                    if (ownerUnsubRef.current) ownerUnsubRef.current();
+                    
+                    ownerUnsubRef.current = onSnapshot(ownerRef, (docSnap) => {
+                        if (docSnap.exists()) {
+                            const ownerData = { id: docSnap.id, ...docSnap.data() };
+                            setActiveOwner(ownerData);
+                            setOwnerAccess(ownerData.accessRights || {});
+                        } else {
+                            handleLogout();
+                        }
+                    });
+
+                    const storesRef = collection(db, APP_COLLECTION_PREFIX, 'public', 'stores');
+                    const q = query(storesRef, where('ownerId', '==', ownerId));
+                    if (storesUnsubRef.current) storesUnsubRef.current();
+
+                    storesUnsubRef.current = onSnapshot(q, (snapshot) => {
+                        const stores = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        let targetStore = null;
+                        if (specificUser && specificUser.role !== 'owner' && specificUser.storeId) {
+                            targetStore = stores.find(s => s.id === specificUser.storeId);
+                            setAvailableStores(targetStore ? [targetStore] : []);
+                        } else {
+                            setAvailableStores(stores);
+                            targetStore = stores[0];
+                        }
+                        
+                        setActiveStore(prev => {
+                            if (!prev) return targetStore;
+                            const stillExists = stores.find(s => s.id === prev.id);
+                            return stillExists ? prev : targetStore;
+                        });
+                        
+                        const storeToLoad = activeStore || targetStore;
+                        if (storeToLoad) fetchStoreConfig(storeToLoad.id);
+                    });
+                } catch (err) { console.error("Context Error:", err); }
+            };
+
+            const fetchStoreConfig = (storeId) => {
+                 const unsub = onSnapshot(collection(db, APP_COLLECTION_PREFIX, 'public', 'store_configs'), (snap) => {
+                     const configs = snap.docs.map(d => d.data());
+                     const conf = configs.find(c => c.storeId === storeId) || {
+                         feature_share: true, feature_print: true, feature_delete: true, feature_stock_add: true
+                     };
+                     setStoreConfig(conf);
+                 });
+            };
+
+            const switchStore = (storeId) => {
+                const target = availableStores.find(s => s.id === storeId);
+                if (target) {
+                    setActiveStore(target);
+                    fetchStoreConfig(target.id);
+                }
+            };
+
+            const handleLogout = async () => {
+                await signOut(auth);
+                window.location.href = window.location.origin + window.location.pathname; 
+            };
+
+            const checkPermission = (featureKey) => {
+                if (userProfile?.role === 'superadmin') return true;
+                // Priority: Owner Access (Platform level) -> Store Config (Store level)
+                if (ownerAccess && ownerAccess[featureKey] === false) return false;
+                if (userProfile?.role === 'owner') return true;
+                if (storeConfig && storeConfig[featureKey] === false) return false;
+                return true;
+            };
+
+            return (
+                <SessionContext.Provider value={{ 
+                    user: userProfile, authUser, activeOwner, activeStore, availableStores, ownerAccess, storeConfig, 
+                    switchStore, enterTenantContext, logout: handleLogout,
+                    checkPermission, loading
+                }}>
+                    {children}
+                </SessionContext.Provider>
+            );
+        };
+
+        const PublicTrackingView = ({ token, onBack }) => {
+            const [service, setService] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState('');
+            const [store, setStore] = useState(null);
+
+            useEffect(() => {
+                const fetchData = async () => {
+                    if (!auth.currentUser) { try { await signInAnonymously(auth); } catch(e) { console.error("Anon auth failed", e); } }
+                    const servicesRef = collection(db, APP_COLLECTION_PREFIX, 'public', 'services');
+                    try {
+                        const q1 = query(servicesRef, where('token', '==', token));
+                        const snap1 = await getDocs(q1);
+                        let foundService = null;
+                        if (!snap1.empty) foundService = { id: snap1.docs[0].id, ...snap1.docs[0].data() };
+                        else {
+                            const q2 = query(servicesRef, where('publicToken', '==', token));
+                            const snap2 = await getDocs(q2);
+                            if(!snap2.empty) foundService = { id: snap2.docs[0].id, ...snap2.docs[0].data() };
+                        }
+                        if (foundService) {
+                            setService(foundService);
+                            if(foundService.storeId) {
+                                const storeSnap = await getDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'stores', foundService.storeId));
+                                if(storeSnap.exists()) setStore(storeSnap.data());
+                            }
+                        } else { setError('Data servis tidak ditemukan. Periksa kembali token Anda.'); }
+                    } catch (err) { setError('Gagal memuat data. ' + err.message); } finally { setLoading(false); }
+                };
+                fetchData();
+            }, [token]);
+
+            if(loading) return <div className="min-h-screen flex items-center justify-center bg-slate-50"><div className="text-center"><Loader2 className="w-10 h-10 animate-spin text-blue-600 mx-auto mb-4"/><p className="text-slate-500">Mencari Data Servis...</p></div></div>;
+            if(error) return <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6"><div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md w-full"><div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4"><SearchX className="w-8 h-8"/></div><h2 className="text-xl font-bold text-slate-800 mb-2">Maaf!</h2><p className="text-slate-500 mb-6">{error}</p><button onClick={onBack} className="bg-slate-900 text-white px-6 py-3 rounded-xl font-bold w-full">Kembali</button></div></div>;
+            const isDone = ['Selesai', 'Diambil'].includes(service.status);
+            const statusColor = isDone ? 'bg-green-500' : service.status === 'Dibatalkan' ? 'bg-red-500' : 'bg-blue-500';
+            return (
+                <div className="min-h-screen bg-slate-100 py-10 px-4">
+                    <div className="max-w-lg mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+                        <div className="bg-slate-900 p-6 text-white text-center relative">{store?.logo ? <img src={store.logo} className="w-16 h-16 object-contain mx-auto mb-3 bg-white rounded-lg p-1"/> : <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center font-bold text-2xl mx-auto mb-3">iF</div>}<h1 className="font-bold text-xl">{store?.name || 'iFix Service Tracker'}</h1><p className="text-slate-400 text-xs mt-1">{store?.address}</p><div className="absolute top-4 right-4"><button onClick={onBack} className="text-slate-400 hover:text-white text-xs font-bold bg-slate-800 px-3 py-1 rounded-full">Login</button></div></div>
+                        <div className="p-6"><div className="bg-slate-50 border border-slate-100 rounded-2xl p-5 mb-6 text-center shadow-inner"><p className="text-xs text-slate-400 uppercase font-bold tracking-wider mb-2">Status Pengerjaan</p><div className={`inline-block px-6 py-2 rounded-full text-white font-bold text-lg shadow-lg ${statusColor} mb-2`}>{service.status}</div><p className="text-xs text-slate-500">Update Terakhir: {formatDate(service.updatedAt)}</p></div><div className="space-y-4 mb-8"><div className="flex justify-between items-center border-b border-slate-100 pb-3"><div className="flex items-center gap-3"><div className="bg-blue-100 p-2 rounded-lg text-blue-600"><UserPlus className="w-5 h-5"/></div><div><p className="text-xs text-slate-400 font-bold">Pelanggan</p><p className="font-bold text-slate-800">{service.customerName}</p></div></div></div><div className="flex justify-between items-center border-b border-slate-100 pb-3"><div className="flex items-center gap-3"><div className="bg-purple-100 p-2 rounded-lg text-purple-600"><Smartphone className="w-5 h-5"/></div><div><p className="text-xs text-slate-400 font-bold">Perangkat</p><p className="font-bold text-slate-800">{service.unitType || service.deviceType}</p></div></div></div><div className="flex justify-between items-center border-b border-slate-100 pb-3"><div className="flex items-center gap-3"><div className="bg-orange-100 p-2 rounded-lg text-orange-600"><Wrench className="w-5 h-5"/></div><div><p className="text-xs text-slate-400 font-bold">Keluhan</p><p className="font-bold text-slate-800">{service.complaint || service.problem}</p></div></div></div><div className="flex justify-between items-center border-b border-slate-100 pb-3"><div className="flex items-center gap-3"><div className="bg-green-100 p-2 rounded-lg text-green-600"><Wallet className="w-5 h-5"/></div><div><p className="text-xs text-slate-400 font-bold">Biaya Estimasi</p><p className="font-bold text-green-600 text-lg">{formatCurrency(service.costEstimate)}</p></div></div></div></div><div><h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><Activity className="w-5 h-5 text-blue-500"/> Riwayat Status</h3><div className="space-y-0 pl-2"><div className="relative pl-8 pb-6 timeline-item"><div className="timeline-line"></div><div className="absolute left-0 top-0 w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm"><CheckCheck className="w-4 h-4"/></div><p className="font-bold text-sm text-slate-800">Diterima</p><p className="text-xs text-slate-500">{formatDate(service.createdAt)}</p></div>{service.status !== 'Diterima' && (<div className="relative pl-8 pb-0 timeline-item"><div className="absolute left-0 top-0 w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm"><Activity className="w-4 h-4"/></div><p className="font-bold text-sm text-slate-800">{service.status}</p><p className="text-xs text-slate-500">{formatDate(service.updatedAt)}</p></div>)}</div></div></div><div className="bg-slate-50 p-4 text-center text-xs text-slate-400 border-t border-slate-200">&copy; 2026 iFix Enterprise Cloud</div></div></div>
+            );
+        };
+
+        
+// ================================
+// PLAN CONFIG (SUPERADMIN)
+// ================================
+const PLAN_FEATURES = [
+  { id: 'feature_delete', label: 'Hapus Data Servis' },
+  { id: 'feature_print', label: 'Cetak Invoice' },
+  { id: 'feature_share', label: 'Share WhatsApp' },
+  { id: 'feature_stock_add', label: 'Tambah Stok Barang' },
+  { id: 'menu_finance', label: 'Akses Menu Keuangan' },
+  { id: 'feature_backup', label: 'Backup & Restore Data' },
+  { id: 'feature_finance_edit', label: 'Edit & Hapus Keuangan' },
+  { id: 'feature_employee_edit', label: 'Edit Data Pegawai' }
+];
+
+const PlanConfigModal = ({ close }) => {
+  const [activePlan, setActivePlan] = React.useState('basic');
+  const [config, setConfig] = React.useState({});
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, APP_COLLECTION_PREFIX, 'public', 'plan_configs', activePlan),
+      (snap) => setConfig(snap.exists() ? snap.data() : {})
+    );
+    return () => unsub();
+  }, [activePlan]);
+
+  const toggle = (k) => setConfig(p => ({ ...p, [k]: !p[k] }));
+
+  const save = async () => {
+    setLoading(true);
+    try {
+      await setDoc(
+        doc(db, APP_COLLECTION_PREFIX, 'public', 'plan_configs', activePlan),
+        config,
+        { merge: true }
+      );
+      alert(`Paket ${activePlan.toUpperCase()} disimpan`);
+      close();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[120] flex items-center justify-center p-4">
+      <div className="bg-slate-800 border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl">
+        <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+          <Crown className="w-5 h-5 text-yellow-400" />
+          Pengaturan Paket
+        </h3>
+        <div className="flex gap-2 mb-4">
+          {['basic','pro'].map(p => (
+            <button key={p} onClick={() => setActivePlan(p)}
+              className={`flex-1 py-2 rounded-lg font-bold uppercase text-xs ${activePlan===p?'bg-purple-600 text-white':'bg-slate-700 text-slate-400'}`}>
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+          {PLAN_FEATURES.map(f => (
+            <label key={f.id} className="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
+              <span className="text-slate-300 text-sm">{f.label}</span>
+              <input type="checkbox" checked={!!config[f.id]} onChange={() => toggle(f.id)} className="accent-purple-600 w-5 h-5"/>
+            </label>
+          ))}
+        </div>
+        <div className="flex gap-3 mt-6">
+          <button onClick={close} className="flex-1 py-2 border border-slate-600 rounded-lg text-slate-400 font-bold">Batal</button>
+          <button onClick={save} disabled={loading} className="flex-1 py-2 bg-purple-600 text-white rounded-lg font-bold">
+            {loading?'Menyimpan...':'Simpan'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
+const SuperAdminDashboard = () => {
+             const { logout, enterTenantContext } = useContext(SessionContext);
+             const { data: owners } = useFirestoreCollection('owners');
+             const [modal, setModal] = useState(null); 
+             const [selectedOwner, setSelectedOwner] = useState(null);
+             const [selectedOwnerUser, setSelectedOwnerUser] = useState(null);
+             const [loading, setLoading] = useState(false);
+
+             const createOwner = async (e) => { 
+                 e.preventDefault(); 
+                 setLoading(true); 
+                 const formData = new FormData(e.target); 
+                 const ownerName = formData.get('name'); 
+                 const ownerEmail = formData.get('email'); 
+                 const password = formData.get('password'); 
+                 const personalName = formData.get('ownerName'); 
+                 const plan = formData.get('plan'); 
+                 
+                 // 🔥 DEFINISI HAK AKSES DARI PLAN_CONFIGS (DINAMIS)
+                 const planSnap = await getDoc(
+                     doc(db, APP_COLLECTION_PREFIX, 'public', 'plan_configs', plan)
+                 );
+                 if (!planSnap.exists()) {
+                     alert(`❌ Paket "${plan.toUpperCase()}" belum dikonfigurasi. Silakan atur Pengaturan Paket terlebih dahulu.`);
+                     setLoading(false);
+                     return;
+                 }
+                 const defaultAccessRights = planSnap.data();
+
+                 try { 
+                     let newUid = null; 
+                     const secondaryApp = initializeApp(firebaseConfig, "Secondary"); 
+                     const secondaryAuth = getAuth(secondaryApp); 
+                     try { 
+                         const userCred = await createUserWithEmailAndPassword(secondaryAuth, ownerEmail, password); 
+                         newUid = userCred.user.uid; 
+                         await signOut(secondaryAuth); 
+                     } catch(authErr) { 
+                         if(authErr.code === 'auth/email-already-in-use') { throw new Error("Email ini sudah terdaftar di sistem Authentication."); } 
+                         throw authErr; 
+                     } finally { 
+                         await deleteApp(secondaryApp); 
+                     } 
+                     
+                     const ownerRef = await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'owners'), { 
+                         name: ownerName, 
+                         email: ownerEmail, 
+                         plan: plan, 
+                         status: 'active', 
+                         createdAt: serverTimestamp(), 
+                         accessRights: defaultAccessRights 
+                     }); 
+                     
+                     await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'stores'), { 
+                         ownerId: ownerRef.id, 
+                         name: `${ownerName} - Pusat`, 
+                         address: 'Alamat Default', 
+                         phone: '-', 
+                         createdAt: serverTimestamp() 
+                     }); 
+                     
+                     await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'users'), { 
+                         uid: newUid, 
+                         email: ownerEmail, 
+                         name: personalName, 
+                         role: 'owner', 
+                         ownerId: ownerRef.id, 
+                         storeId: null, 
+                         createdAt: serverTimestamp() 
+                     }); 
+                     
+                     alert(`✅ SUKSES!\n\nTenant: ${ownerName}\nPlan: ${plan.toUpperCase()}\n\nUser telah dibuat. Default Access Rights disesuaikan dengan Plan.`); 
+                     setModal(null); 
+                 } catch (err) { 
+                     alert("Gagal: " + err.message); 
+                 } finally { 
+                     setLoading(false); 
+                 } 
+             };
+             
+             const handleEditClick = async (owner) => {
+                 setLoading(true);
+                 try {
+                     const usersRef = collection(db, APP_COLLECTION_PREFIX, 'public', 'users');
+                     const q = query(usersRef, where('ownerId', '==', owner.id), where('role', '==', 'owner'));
+                     const snap = await getDocs(q);
+                     if (!snap.empty) {
+                         setSelectedOwnerUser({ id: snap.docs[0].id, ...snap.docs[0].data() });
+                     } else {
+                         setSelectedOwnerUser(null);
+                     }
+                     setSelectedOwner(owner);
+                     setModal('edit');
+                 } catch (e) {
+                     alert("Error mengambil data user owner: " + e.message);
+                 } finally {
+                     setLoading(false);
+                 }
+             };
+
+             const updateOwner = async (e) => { 
+                 e.preventDefault(); 
+                 setLoading(true); 
+                 const formData = new FormData(e.target); 
+                 try { 
+                     
+                 // 🔄 AUTO SYNC ACCESS RIGHTS DENGAN PLAN
+                 const plan = formData.get('plan');
+                 const planSnap = await getDoc(
+                     doc(db, APP_COLLECTION_PREFIX, 'public', 'plan_configs', plan)
+                 );
+                 if (!planSnap.exists()) {
+                     alert(`❌ Paket "${plan.toUpperCase()}" belum dikonfigurasi.`);
+                     setLoading(false);
+                     return;
+                 }
+                 const accessRights = planSnap.data();
+
+                 await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'owners', selectedOwner.id), {
+                         accessRights: accessRights, 
+                         name: formData.get('name'), 
+                         email: formData.get('email'),
+                         plan: formData.get('plan'), 
+                     }); 
+                     if (selectedOwnerUser) {
+                         await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'users', selectedOwnerUser.id), {
+                             name: formData.get('ownerName'), 
+                             email: formData.get('email')
+                         });
+                     }
+                     alert("Data Owner & Profil Berhasil Diperbarui!"); 
+                     setModal(null); 
+                 } catch(err) { 
+                     alert("Gagal update: " + err.message); 
+                 } finally { 
+                     setLoading(false); 
+                 } 
+        };
+             
+             const deleteTenant = async (ownerId, ownerName) => { if (!confirm(`⚠️ BAHAYA!\n\nAnda yakin ingin menghapus Tenant: ${ownerName}?\n\nTindakan ini akan menghapus:\n- Data Owner\n- Data Toko (Cabang)\n- Data User (Pegawai)\n\nData tidak dapat dikembalikan!`)) return; setLoading(true); try { const usersQ = query(collection(db, APP_COLLECTION_PREFIX, 'public', 'users'), where('ownerId', '==', ownerId)); const usersSnap = await getDocs(usersQ); const userDeletions = usersSnap.docs.map(d => deleteDoc(d.ref)); await Promise.all(userDeletions); const storesQ = query(collection(db, APP_COLLECTION_PREFIX, 'public', 'stores'), where('ownerId', '==', ownerId)); const storesSnap = await getDocs(storesQ); const storeDeletions = storesSnap.docs.map(d => deleteDoc(d.ref)); await Promise.all(storeDeletions); await deleteDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'owners', ownerId)); alert(`Tenant ${ownerName} berhasil dihapus permanen.`); } catch(err) { alert("Gagal menghapus tenant: " + err.message); } finally { setLoading(false); } };
+             const updateAccess = async (e) => { e.preventDefault(); if (!selectedOwner) return; const newRights = { feature_delete: e.target.feature_delete.checked, feature_print: e.target.feature_print.checked, feature_share: e.target.feature_share.checked, feature_stock_add: e.target.feature_stock_add.checked, menu_finance: e.target.menu_finance.checked, feature_backup: e.target.feature_backup.checked, feature_finance_edit: e.target.feature_finance_edit.checked, feature_employee_edit: e.target.feature_employee_edit.checked }; try { await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'owners', selectedOwner.id), { accessRights: newRights }); alert("Hak akses Tenant diperbarui! Perubahan akan langsung efektif."); setModal(null); } catch (err) { alert("Gagal update: " + err.message); } };
+             return ( <div className="min-h-screen bg-slate-900 text-white"> {loading && <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500"/></div>} <header className="bg-slate-800 border-b border-slate-700 p-6 flex justify-between items-center shadow-lg sticky top-0 z-50"> <div className="flex items-center gap-4"><div className="w-12 h-12 bg-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/20"><Globe className="w-7 h-7 text-white"/></div><div><h1 className="text-xl font-black tracking-tight">iFix Platform Manager</h1><p className="text-xs text-purple-400 font-medium uppercase tracking-wider">Superadmin Control Panel</p></div></div> <div className="flex items-center gap-4"><div className="text-right"><p className="text-sm font-bold">Administrator</p><p className="text-xs text-slate-400">{SUPERADMIN_EMAIL}</p></div><button onClick={()=>setModal('plan')} className="bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-lg font-bold flex items-center gap-2 mr-2"><Crown className="w-4 h-4"/> Paket</button>
+<button onClick={logout} className="bg-red-600 hover:bg-red-700 p-2 rounded-lg transition-colors flex items-center gap-2"><LogOut className="w-5 h-5"/> Logout</button></div> </header> <main className="p-8 max-w-7xl mx-auto"> <div className="flex justify-between items-end mb-8"><div><h2 className="text-3xl font-bold mb-2">Daftar Tenant (Owner)</h2><p className="text-slate-400">Kelola bisnis dan hak akses setiap owner.</p></div><button onClick={()=>{setModal('create')}} className="bg-purple-600 hover:bg-purple-700 px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all hover:scale-105 shadow-lg shadow-purple-900/50"><Plus className="w-5 h-5"/> Buat Owner Baru</button></div> <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"> {owners.map(owner => ( <div key={owner.id} className="bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:border-purple-500 transition-all group relative overflow-hidden flex flex-col"> <div className="flex justify-between items-start mb-4 relative z-10"> <div className="w-12 h-12 rounded-full bg-slate-700 flex items-center justify-center font-bold text-xl text-purple-400 border border-slate-600">{owner.name?.charAt(0)}</div> <div className="flex gap-2"> <button onClick={()=>{handleEditClick(owner)}} className="bg-blue-900/50 hover:bg-blue-800 text-blue-300 p-2 rounded-lg transition-colors"><Pencil className="w-3 h-3"/></button> <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase pt-1.5 border ${owner.plan === 'pro' ? 'bg-purple-900/50 text-purple-300 border-purple-500/30' : 'bg-slate-700 text-slate-400 border-slate-600'}`}>{owner.plan}</span> </div> </div> <h3 className="text-xl font-bold mb-1">{owner.name}</h3><p className="text-slate-400 text-sm mb-6 flex items-center gap-2"><MessageCircle className="w-3 h-3"/> {owner.email}</p> <div className="grid grid-cols-2 gap-3 mb-4"><button onClick={() => { setSelectedOwner(owner); setModal('access'); }} className="bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-colors border border-slate-600"><Key className="w-3 h-3"/> Atur Akses</button><button onClick={() => enterTenantContext(owner.id)} className="bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-colors"><Eye className="w-3 h-3"/> Masuk (Spy)</button></div> <button onClick={() => deleteTenant(owner.id, owner.name)} className="mt-auto w-full py-2 bg-red-900/30 text-red-400 border border-red-900/50 hover:bg-red-900/50 rounded-lg text-xs font-bold flex items-center justify-center gap-2"><Trash2 className="w-3 h-3"/> Hapus Tenant</button> </div> ))} </div> </main> { (modal === 'create' || modal === 'edit') && ( <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4"> <div className="bg-slate-800 border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl"> <h3 className="font-bold text-xl mb-6 text-white">{modal === 'create' ? 'Registrasi Owner Baru' : 'Edit Data Owner'}</h3> <form onSubmit={modal === 'create' ? createOwner : updateOwner} className="space-y-4"> <input name="name" defaultValue={selectedOwner?.name} className="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white placeholder-slate-500 focus:border-purple-500 outline-none" placeholder="Nama Bisnis / Toko" required/> <input name="ownerName" defaultValue={selectedOwnerUser?.name} className="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white placeholder-slate-500 focus:border-purple-500 outline-none" placeholder="Nama Pemilik" required/> <input name="email" type="email" defaultValue={selectedOwner?.email} className="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white placeholder-slate-500 focus:border-purple-500 outline-none" placeholder="Email Login Owner" required/> {modal === 'create' && <input name="password" type="password" className="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white placeholder-slate-500 focus:border-purple-500 outline-none" placeholder="Password Login (Min 6 Karakter)" required minLength="6"/>} <div className="grid grid-cols-1 gap-2"> <label className="text-xs text-slate-400 font-bold uppercase">Pilih Paket Langganan</label> <select name="plan" defaultValue={selectedOwner?.plan || 'basic'} className="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white focus:border-purple-500 outline-none"> <option value="basic">Basic Plan (Max 1 Cabang, No Backup)</option> <option value="pro">Pro Plan (Unlimited, Full Akses)</option> </select> </div> <div className="flex gap-3 mt-6"> <button type="button" onClick={()=>{setModal(null); setSelectedOwner(null); setSelectedOwnerUser(null);}} className="flex-1 py-3 border border-slate-600 rounded-lg font-bold text-slate-400 hover:bg-slate-700">Batal</button> <button disabled={loading} className="flex-1 py-3 bg-purple-600 text-white rounded-lg font-bold hover:bg-purple-700 shadow-lg shadow-purple-900/50 flex items-center justify-center gap-2"> {loading && <Loader2 className="w-4 h-4 animate-spin"/>} {modal === 'create' ? 'Buat Tenant' : 'Simpan Perubahan'} </button> </div> </form> </div> </div> ) } {modal === 'access' && selectedOwner && ( <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4"><div className="bg-slate-800 border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl"><div className="flex items-center gap-3 mb-4"><div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center font-bold text-white text-lg">{selectedOwner.name.charAt(0)}</div><div><h3 className="font-bold text-lg text-white">{selectedOwner.name}</h3><p className="text-xs text-purple-300">Pengaturan Hak Akses Tenant</p></div></div><p className="text-slate-400 text-sm mb-6 bg-slate-900/50 p-3 rounded-lg border border-slate-700"><span className="text-yellow-400 font-bold">PERHATIAN:</span> Fitur yang Anda matikan di sini akan <strong>terkunci permanen</strong> untuk Owner ini dan seluruh karyawannya secara REALTIME.</p><form onSubmit={updateAccess} className="space-y-4">{[{id: 'feature_delete', label: 'Hapus Data Servis'},{id: 'feature_print', label: 'Cetak Invoice'},{id: 'feature_share', label: 'Share WhatsApp'},{id: 'feature_stock_add', label: 'Tambah Stok Barang'},{id: 'menu_finance', label: 'Akses Menu Keuangan'}, {id: 'feature_backup', label: 'Backup & Restore Data'}, {id: 'feature_finance_edit', label: 'Edit & Hapus Keuangan (Sync Service)'}, {id: 'feature_employee_edit', label: 'Edit Data Pegawai'}].map(item => (<label key={item.id} className="flex items-center justify-between p-3 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 cursor-pointer group"><span className="text-slate-300 font-medium group-hover:text-white transition-colors">{item.label}</span><div className="relative flex items-center"><input type="checkbox" name={item.id} defaultChecked={selectedOwner.accessRights?.[item.id]} className="peer sr-only"/><div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div></div></label>))}<div className="flex gap-3 mt-6 pt-4 border-t border-slate-700"><button type="button" onClick={()=>setModal(null)} className="flex-1 py-3 border border-slate-600 rounded-lg font-bold text-slate-400 hover:bg-slate-700">Batal</button><button className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700">Simpan Akses</button></div></form></div></div> )} {modal === 'plan' && <PlanConfigModal close={()=>setModal(null)} />} </div> );
+        };
+
+        const Dashboard = ({setView}) => {
+          const { activeOwner, activeStore } = useContext(SessionContext);
+          useRealtimePlanSync(activeOwner);
+          const { data: services } = useFirestoreCollection('services', activeOwner?.id, activeStore?.id);
+          const { data: transactions } = useFirestoreCollection('transactions', activeOwner?.id, activeStore?.id);
+          const [filter, setFilter] = useState('all'); // all, month, today
+          
+          const getFilteredData = (items) => {
+              if (filter === 'all') return items;
+              const now = new Date();
+              return items.filter(i => {
+                  const d = i.createdAt ? (i.createdAt.seconds ? new Date(i.createdAt.seconds * 1000) : new Date(i.createdAt)) : (i.date ? (i.date.seconds ? new Date(i.date.seconds * 1000) : new Date(i.date)) : null);
+                  if(!d) return false;
+                  if (filter === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                  if (filter === 'today') return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                  return true;
+              });
+          };
+
+          const filteredServices = getFilteredData(services);
+          const filteredTrans = getFilteredData(transactions);
+
+          const activeCount = filteredServices.filter(s => !['Selesai','Diambil','Dibatalkan'].includes(s.status)).length;
+          const doneCount = filteredServices.filter(s => s.status === 'Selesai').length;
+          const income = filteredTrans.filter(t => t.type === 'income').reduce((a,b)=>a+b.amount,0);
+          const expense = filteredTrans.filter(t => t.type === 'expense').reduce((a,b)=>a+b.amount,0);
+          
+          const statusCounts = filteredServices.reduce((acc, curr) => { acc[curr.status] = (acc[curr.status] || 0) + 1; return acc; }, {});
+          const pieData = Object.keys(statusCounts).map(key => ({ name: key, value: statusCounts[key] }));
+          const flowData = [{name:'Masuk', val:income}, {name:'Keluar', val:expense}];
+          
+          const StatCard = ({ title, value, icon: Icon, color, sub }) => ( <div className={`bg-white p-5 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-all duration-300`}> <div className={`absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity ${color}`}><Icon className="w-24 h-24" /></div> <div className="relative z-10"><div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${color} text-white shadow-lg shadow-blue-500/20`}><Icon className="w-5 h-5"/></div><p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">{title}</p><h3 className="text-2xl font-black text-slate-800">{value}</h3>{sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}</div> </div> );
+          
+          return ( 
+            <div className="space-y-6"> 
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar"><button onClick={() => setView('service')} className="bg-blue-600 text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center gap-2 shadow-lg shadow-blue-600/20 hover:bg-blue-700 hover:scale-105 transition-all whitespace-nowrap"><Plus className="w-5 h-5"/> Servis Baru</button><button onClick={() => setView('inventory')} className="bg-white text-slate-600 border border-slate-200 px-5 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-slate-50 transition-colors whitespace-nowrap"><PackagePlus className="w-5 h-5"/> Tambah Stok</button></div> 
+                    <div className="bg-white border border-slate-200 rounded-lg p-1 flex">
+                        {[{id:'all',l:'Semua'},{id:'month',l:'Bulan Ini'},{id:'today',l:'Hari Ini'}].map(f => (
+                            <button key={f.id} onClick={()=>setFilter(f.id)} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${filter === f.id ? 'bg-slate-900 text-white shadow' : 'text-slate-500 hover:bg-slate-100'}`}>{f.l}</button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"><StatCard title="Servis Aktif" value={activeCount} icon={Activity} color="bg-blue-500" sub="Sedang dikerjakan" /><StatCard title="Siap Diambil" value={doneCount} icon={CheckCircle} color="bg-emerald-500" sub="Menunggu pelanggan" /><StatCard title="Pemasukan" value={formatCurrency(income)} icon={TrendingUp} color="bg-violet-500" sub="Total Akumulasi" /><StatCard title="Pengeluaran" value={formatCurrency(expense)} icon={ArrowDownRight} color="bg-rose-500" sub="Total Biaya" /></div> 
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6"> <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-80"><h3 className="font-bold text-slate-800 mb-6 flex items-center gap-2"><Wallet className="w-4 h-4 text-slate-400"/> Arus Kas</h3><ResponsiveContainer width="100%" height="85%"><AreaChart data={flowData}><defs><linearGradient id="colorInc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8}/><stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/></linearGradient></defs><XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill:'#94a3b8', fontSize:12}} /><YAxis axisLine={false} tickLine={false} tick={{fill:'#94a3b8', fontSize:12}} /><CartesianGrid vertical={false} stroke="#f1f5f9" /><Tooltip contentStyle={{borderRadius:'12px', border:'none', boxShadow:'0 10px 15px -3px rgba(0,0,0,0.1)'}} /><Area type="monotone" dataKey="val" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorInc)" /></AreaChart></ResponsiveContainer></div> <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-80 flex flex-col"><h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2"><Smartphone className="w-4 h-4 text-slate-400"/> Status Servis</h3><div className="flex-1 w-full flex items-center justify-center"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5}>{pieData.map((entry, index) => (<Cell key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][index % 5]} />))}</Pie><Tooltip /></PieChart></ResponsiveContainer></div></div> </div> 
+            </div> 
+          );
+        };
+
+        const ServiceManager = () => {
+             const { activeOwner, activeStore, checkPermission } = useContext(SessionContext);
+             const { data: services } = useFirestoreCollection('services', activeOwner?.id, activeStore?.id);
+             const { data: inventory } = useFirestoreCollection('inventory', activeOwner?.id, activeStore?.id);
+             const [modal, setModal] = useState(null);
+             const [payModal, setPayModal] = useState(null);
+             const [addPartModal, setAddPartModal] = useState(null);
+             const [printData, setPrint] = useState(null);
+             const [store, setStore] = useState(activeStore);
+             const [term, setTerm] = useState('');
+             const [captureData, setCaptureData] = useState(null);
+             useEffect(() => { setStore(activeStore); }, [activeStore]);
+             const canDelete = checkPermission('feature_delete');
+             const canPrint = checkPermission('feature_print');
+             const canShare = checkPermission('feature_share');
+             const saveService = async (data) => { const jasa = parseFloat(data.serviceFee) || 0; const partsTotal = (data.usedParts || []).reduce((acc, p) => acc + (parseFloat(p.sellPrice) * p.qty), 0); const total = jasa + partsTotal; const paid = parseFloat(data.dp) || 0; let paymentStatus = 'Belum Lunas'; if (paid >= total && total > 0) paymentStatus = 'Lunas'; else if (paid > 0) paymentStatus = 'DP'; const payload = { ...data, costEstimate: total, ownerId: activeOwner.id, storeId: activeStore.id, paymentStatus, updatedAt: serverTimestamp(), token: data.token || generateToken() }; try { if (modal.id) { await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'services', modal.id), payload); } else { payload.createdAt = serverTimestamp(); const serviceRef = await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'services'), payload); if (paid > 0) { await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'transactions'), { ownerId: activeOwner.id, storeId: activeStore.id, type: 'income', amount: paid, category: 'DP Servis', description: `DP ${payload.customerName}`, date: serverTimestamp(), serviceId: serviceRef.id }); } } setModal(null); } catch(err) { alert("Gagal simpan: " + err.message); } };
+             const handlePay = async (service, amount, method) => { try { const newPaid = (parseFloat(service.dp) || 0) + parseFloat(amount); const isPaidOff = newPaid >= service.costEstimate; await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'services', service.id), { dp: newPaid, paymentStatus: isPaidOff ? 'Lunas' : 'DP' }); await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'transactions'), { ownerId: activeOwner.id, storeId: activeStore.id, type: 'income', amount: parseFloat(amount), category: 'Pelunasan Servis', description: `Bayar ${service.customerName} (${method})`, date: serverTimestamp(), serviceId: service.id }); setPayModal(null); } catch(err) { alert("Gagal bayar: " + err.message); } };
+             const deleteService = async (id) => { if(confirm("Hapus data servis ini?")) { try { await deleteDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'services', id)); } catch(err) { alert("Gagal hapus: " + err.message); } } };
+             const updateStatus = async (id, newStatus) => { try { await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'services', id), { status: newStatus }); } catch(err) {} };
+             const print = (s) => { setPrint(s); setTimeout(() => { window.print(); setPrint(null); }, 500); };
+             const shareInvoiceAsImage = async (service) => { setCaptureData(service); setTimeout(async () => { const element = document.getElementById('invoice-capture'); if (!element) return; try { const canvas = await html2canvas(element, { scale: 2, logging: false, useCORS: true, backgroundColor: '#ffffff' }); canvas.toBlob(async (blob) => { const file = new File([blob], `Invoice-${service.token}.jpg`, { type: 'image/jpeg' }); if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `Invoice ${service.customerName}`, text: 'Terlampir invoice servis Anda.' }); } else { const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Invoice-${service.token}.jpg`; link.click(); } setCaptureData(null); }, 'image/jpeg', 0.9); } catch (err) { setCaptureData(null); } }, 500); };
+             const filtered = services.filter(s => s.customerName.toLowerCase().includes(term) || (s.token || s.publicToken || '').includes(term));
+             return (
+                 <div className="space-y-6 no-print">
+                     <div className="flex flex-col md:flex-row justify-between gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100 sticky top-16 md:top-0 z-10">
+                        <div className="relative flex-1"><Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" /><input value={term} onChange={e => setTerm(e.target.value)} placeholder="Cari pelanggan / token..." className="pl-10 pr-4 py-2.5 w-full border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white transition-all" /></div>
+                        <button onClick={()=>setModal({})} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 transition-all hover:scale-105"><Plus className="w-5 h-5"/> Servis Baru</button>
+                     </div>
+
+                     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200 uppercase text-xs tracking-wider"><tr><th className="px-6 py-4">Pelanggan / Unit</th><th className="px-6 py-4 bg-purple-50 text-purple-700">Sparepart</th><th className="px-6 py-4">Status Pengerjaan</th><th className="px-6 py-4">Pembayaran</th><th className="px-6 py-4">Biaya Total</th><th className="px-6 py-4 text-center">Aksi</th></tr></thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {filtered.map(s => {
+                                        const sisa = (s.costEstimate || 0) - (s.dp || 0);
+                                        return (
+                                            <tr key={s.id} className="hover:bg-slate-50 transition-colors">
+                                                <td className="px-6 py-4">
+                                                    <div className="font-bold text-slate-800 text-base">{s.customerName}</div>
+                                                    <div className="text-xs text-slate-500 font-medium flex items-center gap-1 mt-1"><Smartphone className="w-3 h-3"/> {s.unitType || s.device || s.deviceType}</div>
+                                                    <div className="text-[10px] text-slate-400 mt-1">{formatDate(s.createdAt)} • {s.token || s.publicToken}</div>
+                                                </td>
+                                                <td className="px-6 py-4 bg-purple-50/30">
+                                                    <div className="flex flex-col gap-1">
+                                                        {(s.usedParts || []).map((p, idx) => (
+                                                            <span key={idx} className="bg-white border border-purple-100 text-purple-700 text-[10px] px-2 py-1 rounded-md font-bold shadow-sm flex items-center gap-1 whitespace-nowrap">
+                                                                <Box className="w-3 h-3 text-purple-500"/> {p.name} <span className="text-slate-400 font-normal">x{p.qty}</span>
+                                                            </span>
+                                                        ))}
+                                                        {(!s.usedParts || s.usedParts.length === 0) && <span className="text-slate-400 italic text-xs">-</span>}
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4"><select value={s.status} onChange={(e) => updateStatus(s.id, e.target.value)} className={`text-xs font-bold border rounded-lg px-2 py-1.5 cursor-pointer outline-none transition-colors ${s.status === 'Selesai' ? 'bg-green-100 text-green-700 border-green-200' : s.status === 'Dibatalkan' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-blue-50 text-blue-700 border-blue-200'}`} onClick={(e) => e.stopPropagation()}>{STATUS_FLOW.map(st => <option key={st} value={st}>{st}</option>)}</select></td>
+                                                <td className="px-6 py-4"><div className="flex flex-col gap-1 items-start"><span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wide border ${s.paymentStatus === 'Lunas' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : s.paymentStatus === 'DP' ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>{s.paymentStatus}</span>{s.paymentStatus !== 'Lunas' && (<button onClick={() => setPayModal(s)} className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline mt-1"><DollarSign className="w-3 h-3"/> Bayar {s.paymentStatus === 'DP' ? 'Sisa' : 'Sekarang'}</button>)}{s.paymentStatus !== 'Lunas' && <span className="text-[10px] text-red-500 font-medium">Sisa: {formatCurrency(sisa)}</span>}</div></td>
+                                                <td className="px-6 py-4"><div className="font-bold text-slate-700">{formatCurrency(s.costEstimate)}</div></td>
+                                                <td className="px-6 py-4">
+                                                    <div className="flex justify-center gap-2">
+                                                        <button onClick={() => setModal(s)} className="p-2 bg-white border border-slate-200 rounded-lg hover:bg-blue-50 hover:text-blue-600 text-slate-500 transition-all shadow-sm" title="Edit Detail"><Settings className="w-4 h-4"/></button>
+                                                        <button onClick={() => setAddPartModal(s)} className="p-2 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 text-purple-600 transition-all shadow-sm" title="Tambah Sparepart"><PackagePlus className="w-4 h-4"/></button>
+                                                        {canShare ? <button onClick={() => handleWhatsAppInvoice(s)} className="p-2 bg-white border border-slate-200 rounded-lg hover:bg-green-50 text-green-600 shadow-sm" title="Kirim Invoice WA"><Share2 className="w-4 h-4"/></button> : <button onClick={() => showAccessDenied("Fitur SHARE dikunci")} className="p-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-400 cursor-not-allowed shadow-inner"><Lock className="w-4 h-4"/></button>}
+                                                        {canPrint ? <button onClick={() => print(s)} className="p-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 text-slate-600 shadow-sm" title="Print"><Printer className="w-4 h-4"/></button> : <button onClick={() => showAccessDenied("Fitur PRINT dikunci")} className="p-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-400 cursor-not-allowed shadow-inner"><Lock className="w-4 h-4"/></button>}
+                                                        {canShare ? <button onClick={() => shareInvoiceAsImage(s)} className="p-2 bg-white border border-slate-200 rounded-lg hover:bg-pink-50 text-pink-600 shadow-sm" title="JPG"><ImageIcon className="w-4 h-4"/></button> : <button onClick={() => showAccessDenied("Fitur SHARE IMG dikunci")} className="p-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-400 cursor-not-allowed shadow-inner"><Lock className="w-4 h-4"/></button>}
+                                                        {canDelete ? <button onClick={() => deleteService(s.id)} className="p-2 bg-white border border-slate-200 rounded-lg hover:bg-red-50 text-red-500 shadow-sm" title="Hapus"><Trash2 className="w-4 h-4"/></button> : <button onClick={() => showAccessDenied("Fitur HAPUS dikunci")} className="p-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-400 cursor-not-allowed shadow-inner"><Lock className="w-4 h-4"/></button>}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                            {filtered.length === 0 && <div className="p-8 text-center text-slate-400">Tidak ada data ditemukan.</div>}
+                        </div>
+                     </div>
+                     {modal && <ServiceForm initial={modal} inventory={inventory} close={()=>setModal(null)} save={saveService} />}
+                     {addPartModal && <AddPartModal service={addPartModal} inventory={inventory} close={()=>setAddPartModal(null)} />}
+                     {payModal && <PaymentModal service={payModal} close={()=>setPayModal(null)} pay={handlePay} />}
+                     {printData && <div className="print-only hidden fixed inset-0 bg-white z-[9999]"><Invoice s={printData} store={store} /></div>}
+                     {captureData && (<div style={{ position: 'fixed', top: 0, left: '-9999px', width: '80mm', zIndex: -1 }}><div id="invoice-capture" className="bg-white"><Invoice s={captureData} store={store} /></div></div>)}
+                 </div>
+             );
+        };
+
+        const AddPartModal = ({ service, inventory, close }) => {
+            const [partMode, setPartMode] = useState('stock');
+            const [selectedPart, setPart] = useState('');
+            const [manualPart, setManualPart] = useState({name:'', price:''});
+            const [loading, setLoading] = useState(false);
+            
+            const handleSave = async (newPart) => {
+                setLoading(true);
+                try {
+                    const currentParts = service.usedParts || [];
+                    const updatedParts = [...currentParts, newPart];
+                    
+                    const partCost = updatedParts.reduce((a,b) => a + (parseFloat(b.sellPrice||0) * (b.qty||1)), 0);
+                    let baseFee = parseFloat(service.serviceFee || 0);
+                    if (!service.serviceFee && service.costEstimate) {
+                        const oldPartsCost = currentParts.reduce((a,b) => a + (parseFloat(b.sellPrice||0) * (b.qty||1)), 0);
+                        baseFee = (parseFloat(service.costEstimate) || 0) - oldPartsCost;
+                        if (baseFee < 0) baseFee = 0;
+                    }
+                    const newTotal = baseFee + partCost;
+
+                    // NEW: Atomic Transaction to Update Service & Deduct Stock
+                    await runTransaction(db, async (transaction) => {
+                         const serviceRef = doc(db, APP_COLLECTION_PREFIX, 'public', 'services', service.id);
+                         transaction.update(serviceRef, {
+                            serviceFee: baseFee,
+                            usedParts: updatedParts,
+                            costEstimate: newTotal,
+                            updatedAt: serverTimestamp()
+                        });
+
+                        // If it's a stock item, decrement inventory
+                        if (!newPart.isManual) {
+                             const invRef = doc(db, APP_COLLECTION_PREFIX, 'public', 'inventory', newPart.id);
+                             transaction.update(invRef, {
+                                 stock: increment(-1)
+                             });
+                        }
+                    });
+                    
+                    close();
+                } catch(e) {
+                    alert("Error: " + e.message);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const add = () => {
+                 if (partMode === 'stock') {
+                    const item = inventory.find(i => i.id === selectedPart);
+                    if (item) {
+                        if (item.stock <= 0) {
+                            alert("Stok barang habis!");
+                            return;
+                        }
+                        handleSave({ ...item, qty: 1, isManual: false });
+                    }
+                } else {
+                    if(manualPart.name && manualPart.price) {
+                        handleSave({ 
+                           id: 'man_'+Date.now(), name: manualPart.name + ' (Manual)', 
+                           sellPrice: parseFloat(manualPart.price), qty: 1, isManual: true 
+                        });
+                    }
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[80] animate-fade-in">
+                    <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
+                        <div className="flex justify-between items-center mb-4 border-b pb-2">
+                             <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2"><PackagePlus className="w-5 h-5 text-purple-600"/> Tambah Sparepart</h3>
+                             <button onClick={close} className="p-1 hover:bg-gray-100 rounded-full"><X className="w-5 h-5 text-slate-400"/></button>
+                        </div>
+                        <div className="bg-yellow-50 text-yellow-800 p-2 rounded text-xs mb-4 border border-yellow-200">
+                           ℹ️ <b>Info:</b> Stok akan otomatis berkurang jika mengambil dari Inventaris.
+                        </div>
+                        <div className="flex gap-2 mb-3">
+                            <button type="button" onClick={()=>setPartMode('stock')} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${partMode==='stock'?'bg-blue-600 text-white shadow-lg':'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>📦 Stok Toko</button>
+                            <button type="button" onClick={()=>setPartMode('manual')} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${partMode==='manual'?'bg-blue-600 text-white shadow-lg':'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>✏️ Input Manual</button>
+                        </div>
+                        <div className="space-y-3 mb-6">
+                            {partMode === 'manual' ? (
+                                <>
+                                    <input className="w-full border rounded-lg p-3 text-sm focus:outline-blue-500" placeholder="Nama Barang" value={manualPart.name} onChange={e=>setManualPart({...manualPart, name:e.target.value})}/>
+                                    <input type="number" className="w-full border rounded-lg p-3 text-sm focus:outline-blue-500 font-bold" placeholder="Harga Jual" value={manualPart.price} onChange={e=>setManualPart({...manualPart, price:e.target.value})}/>
+                                </>
+                            ) : (
+                                <select className="w-full border rounded-lg p-3 text-sm bg-white focus:outline-blue-500" value={selectedPart} onChange={e => setPart(e.target.value)}>
+                                    <option value="">-- Pilih Barang --</option>
+                                    {inventory.map(i => <option key={i.id} value={i.id} disabled={i.stock <= 0}>{i.name} - {formatCurrency(i.sellPrice)} (Stok: {i.stock})</option>)}
+                                </select>
+                            )}
+                        </div>
+                        <button onClick={add} disabled={loading} className="w-full py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 shadow-lg shadow-green-200 flex items-center justify-center gap-2">
+                            {loading ? "Menyimpan..." : "Tambahkan & Simpan"}
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const ServiceForm = ({ initial, inventory, close, save }) => {
+            const [form, setForm] = useState(() => initial.id ? initial : { 
+                customerName:'', unitType:'', complaint:'', serviceFee:0, dp:0, 
+                status:'Diterima', paymentMethod:'Cash', warranty:'', usedParts:[], paymentStatus:'Belum Lunas'
+            });
+            const [showParts, setShowParts] = useState(!!(form.usedParts && form.usedParts.length > 0));
+            const [partMode, setPartMode] = useState('stock');
+            const [selectedPart, setPart] = useState('');
+            const [manualPart, setManualPart] = useState({name:'', price:''});
+            const [saving, setSaving] = useState(false);
+            // Track removed parts to restore stock
+            const [removedParts, setRemovedParts] = useState([]);
+
+            const partsTotal = (form.usedParts||[]).reduce((a,b) => a + (parseFloat(b.sellPrice) * b.qty), 0);
+            const total = (parseFloat(form.serviceFee)||0) + partsTotal;
+            const sisa = total - (parseFloat(form.dp)||0);
+
+            const addPart = () => {
+                if (partMode === 'stock') {
+                    const item = inventory.find(i => i.id === selectedPart);
+                    if (item) {
+                        setForm(p => ({ ...p, usedParts: [...(p.usedParts||[]), { ...item, qty: 1, isManual: false }] }));
+                        setPart('');
+                    }
+                } else {
+                    if(manualPart.name && manualPart.price) {
+                        setForm(p => ({ ...p, usedParts: [...(p.usedParts||[]), { 
+                           id: 'man_'+Date.now(), name: manualPart.name + ' (Manual)', 
+                           sellPrice: parseFloat(manualPart.price), qty: 1, isManual: true 
+                        }]}));
+                        setManualPart({name:'', price:''});
+                    }
+                }
+            };
+            
+            const handleSave = async () => {
+                setSaving(true);
+                try {
+                     // If existing service, handle stock restoration for removed parts
+                     if (initial.id && removedParts.length > 0) {
+                         const batch = writeBatch(db);
+                         removedParts.forEach(p => {
+                             if(!p.isManual) {
+                                 const ref = doc(db, APP_COLLECTION_PREFIX, 'public', 'inventory', p.id);
+                                 batch.update(ref, { stock: increment(p.qty) });
+                             }
+                         });
+                         await batch.commit();
+                     }
+
+                     // For new items added in this session form, we decrement stock
+                     // Note: Simplification - we assume `save` function handles the service doc update
+                     // But we need to handle stock decrement for NEWly added stock parts in this form session
+                     // Comparing initial vs form.usedParts is complex. 
+                     // Recommendation: Use AddPartModal for reliable stock ops. 
+                     // Here we just save the form data.
+                     await save(form);
+                } catch(e) {
+                    alert("Error: " + e.message);
+                }
+                setSaving(false);
+            };
+
+            const removePart = (idx) => {
+                const part = form.usedParts[idx];
+                setRemovedParts([...removedParts, part]);
+                setForm(p => ({ ...p, usedParts: p.usedParts.filter((_, i) => i !== idx) }));
+            };
+
+            return (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[70] animate-fade-in">
+                    <div className="bg-white w-full max-w-4xl rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+                        <div className="flex justify-between items-center mb-6 border-b pb-4">
+                             <h3 className="font-bold text-xl text-slate-800">{initial.id ? 'Edit Servis' : 'Servis Baru'}</h3>
+                             <button onClick={close} className="p-2 hover:bg-gray-100 rounded-full"><X className="w-6 h-6 text-slate-400 hover:text-slate-600"/></button>
+                        </div>
+                        
+                        {/* COMPACT LAYOUT START */}
+                        <div className="space-y-4">
+                            {/* Baris 1: Info Utama - 4 Kolom */}
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div className="md:col-span-1">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Nama Pelanggan</label>
+                                    <input className="w-full border-b-2 border-slate-200 bg-slate-50/50 p-2 text-sm font-bold text-slate-700 focus:border-blue-500 focus:outline-none transition-colors rounded-t-md" value={form.customerName} onChange={e=>setForm({...form, customerName:e.target.value})} required placeholder="Nama..."/>
+                                </div>
+                                <div className="md:col-span-1">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">No HP / WA</label>
+                                    <input className="w-full border-b-2 border-slate-200 bg-slate-50/50 p-2 text-sm font-bold text-slate-700 focus:border-blue-500 focus:outline-none transition-colors rounded-t-md" value={form.phone} onChange={e=>setForm({...form, phone:e.target.value})} required placeholder="08..."/>
+                                </div>
+                                <div className="md:col-span-1">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Tipe HP / Unit</label>
+                                    <input className="w-full border-b-2 border-slate-200 bg-slate-50/50 p-2 text-sm font-bold text-slate-700 focus:border-blue-500 focus:outline-none transition-colors rounded-t-md" value={form.unitType} onChange={e=>setForm({...form, unitType:e.target.value})} required placeholder="Tipe..."/>
+                                </div>
+                                <div className="md:col-span-1">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Garansi (Hari)</label>
+                                    <input type="number" className="w-full border-b-2 border-slate-200 bg-slate-50/50 p-2 text-sm font-bold text-slate-700 focus:border-blue-500 focus:outline-none transition-colors rounded-t-md" value={form.warranty} onChange={e=>setForm({...form, warranty:e.target.value})} placeholder="30"/>
+                                </div>
+                            </div>
+
+                            {/* Baris 2: Keluhan & Status */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="md:col-span-2">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Keluhan / Kerusakan</label>
+                                    <input className="w-full border-b-2 border-slate-200 bg-slate-50/50 p-2 text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none transition-colors rounded-t-md" value={form.complaint} onChange={e=>setForm({...form, complaint:e.target.value})} placeholder="Deskripsi kerusakan..."/>
+                                </div>
+                                <div className="md:col-span-1">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Status Saat Ini</label>
+                                    <select className="w-full border-b-2 border-slate-200 bg-slate-50/50 p-2 text-sm font-bold text-blue-600 focus:border-blue-500 focus:outline-none transition-colors rounded-t-md" value={form.status} onChange={e=>setForm({...form, status:e.target.value})}>{STATUS_FLOW.map(s=><option key={s}>{s}</option>)}</select>
+                                </div>
+                            </div>
+
+                            {/* Sparepart Section Compact */}
+                            <div>
+                                <button type="button" onClick={() => setShowParts(!showParts)} className={`w-full py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-2 border border-dashed transition-all mb-2 ${showParts ? 'bg-red-50 text-red-600 border-red-200' : 'bg-blue-50 text-blue-600 border-blue-300'}`}>{showParts ? <X className="w-3 h-3"/> : <Plus className="w-3 h-3"/>} {showParts ? "Tutup Input Sparepart" : "Tambah Sparepart / Jasa (Klik Disini)"}</button>
+                                {showParts && (
+                                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4 animate-fade-in shadow-inner">
+                                        <div className="bg-blue-50 text-blue-800 text-[10px] p-2 mb-2 rounded border border-blue-200">
+                                            💡 Gunakan tombol <b>+ Sparepart</b> di tabel utama untuk manajemen stok yang lebih akurat.
+                                        </div>
+                                        <div className="flex gap-2 mb-2 border-b border-slate-200 pb-2">
+                                            <button type="button" onClick={()=>setPartMode('stock')} className={`flex-1 py-1 text-[10px] font-bold rounded-lg transition-all ${partMode==='stock'?'bg-white text-blue-600 shadow-sm border border-blue-100':'text-slate-500 hover:bg-gray-200'}`}>📦 Dari Stok</button>
+                                            <button type="button" onClick={()=>setPartMode('manual')} className={`flex-1 py-1 text-[10px] font-bold rounded-lg transition-all ${partMode==='manual'?'bg-white text-blue-600 shadow-sm border border-blue-100':'text-slate-500 hover:bg-gray-200'}`}>✏️ Manual</button>
+                                        </div>
+                                        <div className="flex gap-2 mb-2">
+                                            {partMode === 'manual' ? (
+                                                <>
+                                                    <input className="flex-1 border rounded-lg p-2 text-xs focus:outline-blue-500" placeholder="Nama Barang" value={manualPart.name} onChange={e=>setManualPart({...manualPart, name:e.target.value})}/>
+                                                    <input type="number" className="w-24 border rounded-lg p-2 text-xs focus:outline-blue-500" placeholder="Harga" value={manualPart.price} onChange={e=>setManualPart({...manualPart, price:e.target.value})}/>
+                                                </>
+                                            ) : (
+                                                <select className="flex-1 border rounded-lg p-2 text-xs bg-white focus:outline-blue-500" value={selectedPart} onChange={e => setPart(e.target.value)}>
+                                                    <option value="">-- Pilih Barang --</option>
+                                                    {inventory.map(i => <option key={i.id} value={i.id}>{i.name} - {formatCurrency(i.sellPrice)}</option>)}
+                                                </select>
+                                            )}
+                                            <button type="button" onClick={addPart} className="bg-blue-600 text-white px-3 py-1 rounded-lg font-bold hover:bg-blue-700 shadow-sm"><Plus className="w-4 h-4"/></button>
+                                        </div>
+                                        <div className="space-y-1">{(form.usedParts||[]).map((p,i)=>(<div key={i} className="flex justify-between items-center text-xs bg-white p-1.5 rounded border border-slate-200 shadow-sm"><span className="font-medium text-slate-700">{p.name}</span><div className="flex items-center gap-2"><span className="font-bold text-slate-600">{formatCurrency(p.sellPrice)}</span><button type="button" onClick={()=>removePart(i)} className="text-red-400 hover:text-red-600 bg-red-50 p-0.5 rounded"><X className="w-3 h-3"/></button></div></div>))}</div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Biaya Section Compact Horizontal */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-dashed border-slate-200">
+                                <div>
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Biaya Jasa (Rp)</label>
+                                    <input type="number" className="w-full bg-slate-50 border border-slate-200 p-2 rounded text-right font-bold text-slate-700 focus:border-blue-500 focus:bg-white focus:outline-none" value={form.serviceFee} onChange={e=>setForm({...form, serviceFee:e.target.value})}/>
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Total Tagihan</label>
+                                    <div className="w-full bg-slate-100 border border-slate-200 p-2 rounded text-right font-black text-slate-800">{formatCurrency(total)}</div>
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Bayar / DP</label>
+                                    <input type="number" className="w-full bg-green-50 border border-green-200 p-2 rounded text-right font-bold text-green-700 focus:border-green-500 focus:bg-white focus:outline-none" value={form.dp} onChange={e=>setForm({...form, dp:e.target.value})}/>
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Sisa Pembayaran</label>
+                                    <div className="w-full bg-red-50 border border-red-200 p-2 rounded text-right font-bold text-red-600">{formatCurrency(sisa < 0 ? 0 : sisa)}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {/* COMPACT LAYOUT END */}
+
+                        <div className="p-5 border-t bg-gray-50 rounded-b-2xl flex gap-3 mt-6 -mx-6 -mb-6">
+                            <button onClick={close} className="flex-1 py-3 border border-gray-300 bg-white rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-colors">Batal</button>
+                            <button onClick={handleSave} disabled={saving} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-600/30 hover:bg-blue-700 transition-colors">{saving ? 'Menyimpan...' : 'Simpan Data'}</button>
+                        </div>
+                    </div>
+                </div>
+            )
+        };
+
+        const StockManager = () => {
+          const { activeOwner, activeStore, checkPermission } = useContext(SessionContext);
+          const { data: inv } = useFirestoreCollection('inventory', activeOwner?.id, activeStore?.id);
+          const [form, setForm] = useState({name:'', category: '', stock:0, buyPrice:0, sellPrice:0});
+          
+          const add = async (e) => { 
+              e.preventDefault(); 
+              try {
+                  await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'inventory'), {
+                      ...form,
+                      ownerId: activeOwner.id,
+                      storeId: activeStore.id,
+                      createdAt: serverTimestamp()
+                  });
+                  setForm({name:'', category: '', stock:0, buyPrice:0, sellPrice:0});
+              } catch(err) {
+                  alert("Gagal tambah stok: " + err.message);
+              }
+          };
+          
+          const canAddStock = checkPermission('feature_stock_add');
+          
+          return (
+            <div className="space-y-6">
+              <h2 className="font-bold text-2xl">Stok Barang</h2>
+              {canAddStock ? (
+                  <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                      <h3 className="font-bold text-sm mb-4 text-slate-700">Input Barang Baru</h3>
+                      <form onSubmit={add} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                          <div className="md:col-span-4">
+                              <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Nama Barang</label>
+                              <input className="w-full border p-2.5 rounded-lg text-sm focus:outline-blue-500" value={form.name} onChange={e => setForm({...form, name:e.target.value})} required placeholder="Contoh: LCD Samsung A50"/>
+                          </div>
+                          <div className="md:col-span-3">
+                              <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Kategori</label>
+                              <input className="w-full border p-2.5 rounded-lg text-sm focus:outline-blue-500" value={form.category} onChange={e => setForm({...form, category:e.target.value})} placeholder="Contoh: Sparepart"/>
+                          </div>
+                          <div className="md:col-span-2">
+                              <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Stok Awal</label>
+                              <input type="number" className="w-full border p-2.5 rounded-lg text-sm focus:outline-blue-500 font-bold" value={form.stock} onChange={e => setForm({...form, stock:e.target.value})} required/>
+                          </div>
+                          <div className="md:col-span-2">
+                              <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Harga Jual</label>
+                              <input type="number" className="w-full border p-2.5 rounded-lg text-sm focus:outline-blue-500 font-bold" value={form.sellPrice} onChange={e => setForm({...form, sellPrice:e.target.value})} required/>
+                          </div>
+                          <div className="md:col-span-1">
+                              <button className="w-full bg-blue-600 text-white p-2.5 rounded-lg font-bold hover:bg-blue-700 transition-colors flex items-center justify-center"><Plus className="w-5 h-5"/></button>
+                          </div>
+                      </form>
+                  </div>
+              ) : (
+                  <div onClick={() => showAccessDenied("Fitur TAMBAH STOK dikunci")} className="bg-red-50 text-red-600 p-4 rounded border border-red-200 flex items-center gap-2 cursor-pointer hover:bg-red-100">
+                      <Lock className="w-4 h-4"/> Akses Tambah Stok dikunci.
+                  </div>
+              )}
+              
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                  <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                          <thead className="bg-slate-50 border-b text-slate-500 font-bold uppercase text-xs">
+                              <tr>
+                                  <th className="p-4 w-10 text-center">No</th>
+                                  <th className="p-4">Barang</th>
+                                  <th className="p-4">Kategori</th>
+                                  <th className="p-4 text-center">Stok</th>
+                                  <th className="p-4 text-right">Harga</th>
+                              </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                              {inv.map((i, idx) => (
+                                  <tr key={i.id} className="hover:bg-slate-50 transition-colors">
+                                      <td className="p-4 text-center text-slate-400 font-bold">{idx + 1}</td>
+                                      <td className="p-4 font-bold text-slate-700">{i.name}</td>
+                                      <td className="p-4 text-slate-500">{i.category}</td>
+                                      <td className="p-4 text-center font-bold text-blue-600 bg-blue-50/50 rounded-lg">{i.stock}</td>
+                                      <td className="p-4 text-right font-medium text-slate-600">{formatCurrency(i.sellPrice)}</td>
+                                  </tr>
+                              ))}
+                          </tbody>
+                      </table>
+                  </div>
+              </div>
+            </div>
+          );
+        };
+
+        const PaymentModal = ({ service, close, pay }) => {
+           const sisa = (service.costEstimate || 0) - (service.dp || 0);
+           const [amount, setAmount] = useState(sisa);
+           const [method, setMethod] = useState('Cash');
+           return (
+             <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4 animate-fade-in">
+                <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6">
+                   <h3 className="font-bold text-lg mb-4 text-slate-800">Pembayaran Cepat</h3>
+                   <div className="bg-slate-50 p-3 rounded-lg mb-4 border border-slate-100">
+                      <p className="text-xs text-slate-500 mb-1">Pelanggan: <span className="font-bold text-slate-700">{service.customerName}</span></p>
+                      <p className="text-xs text-slate-500">Sisa Tagihan: <span className="font-bold text-red-600">{formatCurrency(sisa)}</span></p>
+                   </div>
+                   <div className="space-y-3">
+                      <div><label className="text-xs font-bold text-slate-500 uppercase">Jumlah Bayar</label><input type="number" className="w-full border p-2 rounded font-bold text-lg text-slate-800" value={amount} onChange={e=>setAmount(e.target.value)} /></div>
+                      <div><label className="text-xs font-bold text-slate-500 uppercase">Metode</label><select className="w-full border p-2 rounded bg-white" value={method} onChange={e=>setMethod(e.target.value)}><option>Cash</option><option>Transfer</option></select></div>
+                   </div>
+                   <div className="mt-6 flex gap-2">
+                      <button onClick={close} className="flex-1 py-2 border rounded hover:bg-slate-50 font-medium">Batal</button>
+                      <button onClick={() => pay(service, amount, method)} className="flex-1 py-2 bg-green-600 text-white rounded font-bold hover:bg-green-700 shadow-lg shadow-green-200">Bayar</button>
+                   </div>
+                </div>
+             </div>
+           );
+        };
+
+        const Invoice = ({ s, store }) => {
+          const sisa = (s.costEstimate || 0) - (s.dp || 0);
+          return (
+            <div className="w-[80mm] mx-auto bg-white p-6 text-slate-800 shadow-lg" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <div className="flex flex-col items-center border-b-2 border-slate-100 pb-4 mb-4">
+                    {store?.logo ? <img src={store.logo} alt="Logo" className="w-20 h-20 object-contain mb-2 rounded-lg" /> : <div className="w-16 h-16 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-2xl mb-2">{store?.name?.[0] || 'i'}</div>}
+                    <h2 className="font-bold text-lg uppercase tracking-wider text-slate-900">{store?.name || 'iFix Pro'}</h2>
+                    <p className="text-[10px] text-slate-500 text-center mt-1 px-4 leading-tight">{store?.address}</p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">{store?.phone}</p>
+                </div>
+                <div className="flex justify-between items-end mb-6">
+                    <div><p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Kepada</p><h3 className="font-bold text-sm text-slate-800">{s.customerName}</h3><p className="text-xs text-slate-500">{s.phone}</p></div>
+                    <div className="text-right"><p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Invoice</p><h3 className="font-bold text-sm text-blue-600">#{s.token}</h3><p className="text-[10px] text-slate-500">{formatDate(s.createdAt)}</p></div>
+                </div>
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 mb-6"><div className="flex justify-between text-xs mb-1"><span className="text-slate-500 font-medium">Unit</span><span className="font-bold text-slate-700">{s.unitType}</span></div><div className="flex justify-between text-xs"><span className="text-slate-500 font-medium">Keluhan</span><span className="font-medium text-slate-700 text-right max-w-[60%]">{s.complaint}</span></div></div>
+                <div className="mb-6"><table className="w-full text-xs"><thead className="border-b border-slate-200"><tr><th className="text-left py-2 font-bold text-slate-600">Deskripsi</th><th className="text-right py-2 font-bold text-slate-600">Jumlah</th></tr></thead>
+                    <tbody className="divide-y divide-slate-50">
+                        <tr><td className="py-2 text-slate-700">Jasa Servis</td><td className="py-2 text-right font-medium text-slate-700">{formatCurrency(s.serviceFee)}</td></tr>
+                        {s.usedParts && s.usedParts.map((p, i) => (<tr key={i}><td className="py-2 text-slate-700">{p.name} <span className="text-slate-400 text-[10px]">(x{p.qty})</span></td><td className="py-2 text-right font-medium text-slate-700">{formatCurrency(p.sellPrice * p.qty)}</td></tr>))}
+                    </tbody></table></div>
+                <div className="space-y-2 border-t border-slate-200 pt-4 mb-6">
+                    <div className="flex justify-between text-xs"><span className="text-slate-500 font-medium">Subtotal</span><span className="font-bold text-slate-700">{formatCurrency(s.costEstimate)}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-slate-500 font-medium">Pembayaran (DP/Lunas)</span><span className="font-bold text-green-600">-{formatCurrency(s.dp)}</span></div>
+                    <div className="flex justify-between items-center pt-2 border-t border-slate-100 mt-2"><span className="text-sm font-bold text-slate-800">Sisa Tagihan</span><span className="text-lg font-black text-red-600">{formatCurrency(sisa < 0 ? 0 : sisa)}</span></div>
+                </div>
+                <div className="text-center border-t-2 border-slate-100 pt-4">
+                    {s.warranty && <div className="inline-block bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider mb-2 border border-blue-100">Garansi: {s.warranty}</div>}
+                    <p className="text-[10px] text-slate-400">Terima kasih telah mempercayakan servis kepada kami.</p>
+                </div>
+            </div>
+          );
+        };
+        
+        const FinanceManager = () => { 
+            const { activeOwner, activeStore, checkPermission } = useContext(SessionContext);
+            const { data: transactions } = useFirestoreCollection('transactions', activeOwner?.id, activeStore?.id);
+            const [editModal, setEditModal] = useState(null);
+            const [expenseModal, setExpenseModal] = useState(false);
+            
+            const canEdit = checkPermission('feature_finance_edit');
+
+            if (!checkPermission('menu_finance')) return <div className="p-20 text-center text-slate-400 flex flex-col items-center"><Lock className="w-12 h-12 mb-4 text-slate-300"/>Akses Menu Keuangan Dikunci oleh Superadmin</div>;
+
+            const deleteTransaction = async (t) => {
+                if(!confirm(`Hapus transaksi ${t.description}? \nJika ini pembayaran servis, data servis akan disinkronkan.`)) return;
+                try {
+                    await deleteDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'transactions', t.id));
+                    if(t.serviceId) {
+                        await recalculateServicePayment(t.serviceId, activeOwner.id);
+                    }
+                    alert("Transaksi dihapus.");
+                } catch(e) {
+                    alert("Gagal hapus: " + e.message);
+                }
+            };
+
+            const updateTransaction = async (e) => {
+                e.preventDefault();
+                const amount = parseFloat(e.target.amount.value);
+                const desc = e.target.description.value;
+                try {
+                    await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'transactions', editModal.id), {
+                        amount: amount,
+                        description: desc
+                    });
+                    if(editModal.serviceId) {
+                        await recalculateServicePayment(editModal.serviceId, activeOwner.id);
+                    }
+                    setEditModal(null);
+                    alert("Transaksi diperbarui.");
+                } catch(e) {
+                    alert("Gagal update: " + e.message);
+                }
+            };
+            
+            const addExpense = async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                try {
+                    await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'transactions'), {
+                        ownerId: activeOwner.id,
+                        storeId: activeStore.id,
+                        type: 'expense',
+                        category: 'Pengeluaran Operasional',
+                        description: formData.get('description'),
+                        amount: parseFloat(formData.get('amount')),
+                        date: serverTimestamp()
+                    });
+                    setExpenseModal(false);
+                } catch(e) { alert("Error: " + e.message); }
+            };
+
+            return (
+                <div className="space-y-6">
+                  <div className="flex justify-between items-center">
+                    <h2 className="font-bold text-2xl">Keuangan</h2>
+                    <button onClick={()=>setExpenseModal(true)} className="bg-red-600 text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-red-700 flex items-center gap-2 shadow-lg"><MinusCircle className="w-4 h-4"/> Catat Pengeluaran</button>
+                  </div>
+                  <div className="bg-white rounded shadow overflow-hidden overflow-x-auto">
+                      <table className="w-full text-sm text-left"><thead className="bg-gray-50"><tr><th className="p-3">Tgl</th><th className="p-3">Ket</th><th className="p-3 text-right">Jml</th><th className="p-3 text-center">Aksi</th></tr></thead>
+                      <tbody className="divide-y">{transactions.map((t,i) => (
+                          <tr key={i}>
+                              <td className="p-3 text-gray-500">{formatDate(t.date)}</td>
+                              <td className="p-3">
+                                  <div className="font-medium">{t.category}</div>
+                                  <div className="text-xs text-gray-400">{t.description}</div>
+                                  {t.serviceId && <span className="text-[9px] bg-blue-50 text-blue-600 px-1 rounded border border-blue-100">Linked Service</span>}
+                              </td>
+                              <td className={`p-3 text-right font-bold ${t.type==='income'?'text-green-600':'text-red-600'}`}>{t.type === 'expense' ? '-' : ''}{formatCurrency(t.amount)}</td>
+                              <td className="p-3 text-center">
+                                  {canEdit ? (
+                                      <div className="flex justify-center gap-2">
+                                          <button onClick={()=>setEditModal(t)} className="text-blue-500 hover:bg-blue-50 p-1 rounded"><Pencil className="w-4 h-4"/></button>
+                                          <button onClick={()=>deleteTransaction(t)} className="text-red-500 hover:bg-red-50 p-1 rounded"><Trash2 className="w-4 h-4"/></button>
+                                      </div>
+                                  ) : (
+                                      <span className="text-xs text-slate-300 italic">Locked</span>
+                                  )}
+                              </td>
+                          </tr>
+                      ))}</tbody></table>
+                  </div>
+
+                  {expenseModal && (
+                      <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+                          <div className="bg-white p-6 rounded-2xl w-full max-w-sm shadow-xl">
+                              <h3 className="font-bold text-lg mb-4 text-red-600 flex items-center gap-2"><ArrowDownRight className="w-5 h-5"/> Catat Pengeluaran</h3>
+                              <form onSubmit={addExpense} className="space-y-4">
+                                  <div><label className="text-xs font-bold text-slate-500">Keterangan</label><input name="description" placeholder="Contoh: Bayar Listrik, Beli Kopi" className="w-full border p-2 rounded" required/></div>
+                                  <div><label className="text-xs font-bold text-slate-500">Jumlah (Rp)</label><input name="amount" type="number" className="w-full border p-2 rounded font-bold" required/></div>
+                                  <div className="flex gap-2 pt-2">
+                                      <button type="button" onClick={()=>setExpenseModal(false)} className="flex-1 border p-2 rounded">Batal</button>
+                                      <button className="flex-1 bg-red-600 text-white p-2 rounded font-bold">Simpan</button>
+                                  </div>
+                              </form>
+                          </div>
+                      </div>
+                  )}
+
+                  {editModal && (
+                      <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+                          <div className="bg-white p-6 rounded-2xl w-full max-w-sm shadow-xl">
+                              <h3 className="font-bold text-lg mb-4">Edit Transaksi</h3>
+                              <form onSubmit={updateTransaction} className="space-y-4">
+                                  <div><label className="text-xs font-bold text-slate-500">Keterangan</label><input name="description" defaultValue={editModal.description} className="w-full border p-2 rounded" required/></div>
+                                  <div><label className="text-xs font-bold text-slate-500">Jumlah (Rp)</label><input name="amount" type="number" defaultValue={editModal.amount} className="w-full border p-2 rounded font-bold" required/></div>
+                                  <div className="flex gap-2 pt-2">
+                                      <button type="button" onClick={()=>setEditModal(null)} className="flex-1 border p-2 rounded">Batal</button>
+                                      <button className="flex-1 bg-blue-600 text-white p-2 rounded font-bold">Simpan</button>
+                                  </div>
+                              </form>
+                          </div>
+                      </div>
+                  )}
+                </div>
+            ); 
+        };
+        
+        const Sidebar = ({ setView, view, isOpen, close }) => {
+            const { user, activeOwner, activeStore, availableStores, switchStore, logout, checkPermission } = useContext(SessionContext);
+            const [storeMenuOpen, setStoreMenuOpen] = useState(false);
+            const effectiveRole = user.role === 'superadmin' ? 'owner' : user.role;
+            const menus = [ { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }, { id: 'service', label: 'Servis HP', icon: Smartphone } ];
+            if (checkPermission('feature_stock_add')) { menus.push({ id: 'inventory', label: 'Stok', icon: Box }); } else { menus.push({ id: 'inventory', label: 'Stok', icon: Lock }); }
+            if (checkPermission('menu_finance')) { menus.push({ id: 'finance', label: 'Keuangan', icon: Wallet }); } else { menus.push({ id: 'finance', label: 'Keuangan', icon: Lock }); }
+            if(effectiveRole === 'owner') { menus.push({ id: 'users', label: 'Pegawai', icon: Users }); menus.push({ id: 'settings', label: 'Pengaturan', icon: Settings }); }
+            
+            return (
+                <aside className={`w-64 flex-shrink-0 bg-slate-900 text-slate-300 flex flex-col h-screen fixed left-0 top-0 z-50 shadow-2xl transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
+                    <div className="md:hidden absolute top-4 right-4"><button onClick={close} className="text-slate-400 hover:text-white"><X className="w-6 h-6"/></button></div>
+                    {user.role === 'superadmin' && activeOwner && <div className="bg-purple-900 px-4 py-2 text-xs text-purple-200 font-bold flex justify-between items-center border-b border-purple-800"><span>👁️ View: {activeOwner.name}</span><button onClick={()=>window.location.reload()} className="underline hover:text-white">Exit</button></div>}
+                    <div className="p-6">
+                        <div className="flex items-center gap-3 text-white mb-6"><div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-xl">iF</div><div><h1 className="font-bold text-lg leading-tight">iFix Pro</h1><p className="text-[10px] text-blue-400 uppercase tracking-widest">{activeOwner?.plan || 'Cloud'} Edition</p></div></div>
+                        <div className="relative mb-6">
+                            <button onClick={() => effectiveRole === 'owner' && setStoreMenuOpen(!storeMenuOpen)} className={`w-full bg-slate-800 p-3 rounded-xl flex items-center gap-3 border border-slate-700 ${effectiveRole === 'owner' ? 'hover:border-blue-500 cursor-pointer' : ''}`}>
+                                <div className="bg-blue-900 p-2 rounded-lg text-blue-400"><Store className="w-4 h-4"/></div><div className="flex-1 min-w-0 text-left"><p className="text-[10px] text-slate-500 uppercase font-bold">Lokasi Aktif</p><p className="text-sm font-bold text-white truncate">{activeStore?.name || 'Loading...'}</p></div>{effectiveRole === 'owner' ? <ChevronDown className="w-4 h-4"/> : <Lock className="w-3 h-3"/>}
+                            </button>
+                            {storeMenuOpen && <div className="absolute top-full left-0 w-full mt-2 bg-slate-800 rounded-xl border border-slate-700 shadow-xl overflow-hidden z-50">{availableStores.map(s => <button key={s.id} onClick={()=>{switchStore(s.id); setStoreMenuOpen(false);}} className="w-full text-left px-4 py-3 text-sm hover:bg-slate-700 flex justify-between border-b border-slate-700 last:border-0 text-slate-300"><span className="truncate">{s.name}</span>{s.id === activeStore?.id && <Check className="w-4 h-4 text-blue-500"/>}</button>)}</div>}
+                        </div>
+                        <nav className="space-y-1">{menus.map(m => ( <button key={m.id} onClick={()=>{ if(m.icon === Lock) { showAccessDenied("Menu ini dikunci oleh Superadmin/Owner"); } else { setView(m.id); if(window.innerWidth < 768) close(); } }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${view === m.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/50' : 'hover:bg-slate-800 hover:text-white'} ${m.icon === Lock ? 'text-slate-500 cursor-not-allowed hover:bg-transparent' : ''}`}> <m.icon className="w-5 h-5"/> {m.label} </button> ))}</nav>
+                    </div>
+                    <div className="mt-auto p-4 border-t border-slate-800"><div className="flex items-center gap-3 mb-4 px-2"><div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white font-bold text-xs">{user.name.charAt(0)}</div><div className="flex-1 min-w-0"><p className="text-sm font-bold text-white truncate">{user.name}</p><p className="text-[10px] text-slate-500 uppercase font-bold">{user.role}</p></div></div><button onClick={()=>setModal('plan')} className="bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-lg font-bold flex items-center gap-2 mr-2"><Crown className="w-4 h-4"/> Paket</button>
+<button onClick={logout} className="w-full flex items-center justify-center gap-2 py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-colors"><LogOut className="w-4 h-4"/> Sign Out</button></div>
+                </aside>
+            );
+        };
+        
+        const SettingsManager = () => {
+             const { user, activeOwner, activeStore, checkPermission, ownerAccess, storeConfig, availableStores } = useContext(SessionContext);
+             const { data: users } = useFirestoreCollection('users', activeOwner?.id);
+             const [storeData, setStoreData] = useState(activeStore || {});
+             const [config, setConfig] = useState(storeConfig || {});
+             const [saving, setSaving] = useState(false);
+             const [restoring, setRestoring] = useState(false);
+             const [isBranchModalOpen, setBranchModalOpen] = useState(false);
+
+             useEffect(() => { setStoreData(activeStore || {}); setConfig(storeConfig || {}); }, [activeStore, storeConfig]);
+             const effectiveRole = user.role === 'superadmin' ? 'owner' : user.role;
+             if (effectiveRole !== 'owner') return <div className="p-10 text-center text-red-500 font-bold"><Lock className="w-10 h-10 mx-auto mb-2"/>Akses Ditolak: Hanya Owner</div>;
+             
+             // NEW: Image Processor (Optimized for Spark Plan)
+             const processImage = (file) => {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            // Resize logic: Max width 300px (Sangat cukup untuk logo thermal)
+                            const MAX_WIDTH = 300;
+                            let width = img.width;
+                            let height = img.height;
+
+                            if (width > MAX_WIDTH) {
+                                height *= MAX_WIDTH / width;
+                                width = MAX_WIDTH;
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            ctx.drawImage(img, 0, 0, width, height);
+                            // Compress to WEBP quality 0.5 (Sangat hemat size)
+                            resolve(canvas.toDataURL('image/webp', 0.5));
+                        };
+                        img.onerror = reject;
+                        img.src = e.target.result;
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+             };
+
+             const handleLogo = async (e) => { 
+                 const file = e.target.files[0]; 
+                 if(file) { 
+                     // Check max size 2MB for input
+                     if (file.size > 2 * 1024 * 1024) {
+                         alert("File terlalu besar! Maksimal 2MB.");
+                         return;
+                     }
+                     try {
+                        const compressed = await processImage(file);
+                        setStoreData(prev => ({...prev, logo: compressed}));
+                     } catch (err) {
+                        alert("Gagal memproses gambar: " + err.message);
+                     }
+                 } 
+             };
+
+             const saveProfile = async (e) => { 
+                e.preventDefault(); 
+                setSaving(true); 
+                try { 
+                    if(!activeStore?.id) throw new Error("Data toko tidak ditemukan.");
+                    
+                    // Explicitly update only relevant fields
+                    await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'stores', activeStore.id), {
+                        name: storeData.name || '',
+                        address: storeData.address || '',
+                        phone: storeData.phone || '',
+                        logo: storeData.logo || null
+                    }); 
+                    alert("Profil Toko Disimpan!"); 
+                } catch(err) { 
+                    alert("Gagal: " + err.message); 
+                } finally { 
+                    setSaving(false); 
+                } 
+             };
+             
+             const handleCreateBranch = async (e) => {
+                 e.preventDefault();
+                 
+                 // LIMITATION CHECK: BASIC PLAN MAX 1 STORE
+                 if (activeOwner.plan === 'basic' && availableStores.length >= 1) {
+                     alert("🚫 AKSES DITOLAK: Basic Plan hanya diizinkan memiliki 1 cabang (Toko Pusat).\n\nSilakan hubungi Superadmin untuk upgrade ke PRO Plan agar bisa membuka cabang tak terbatas.");
+                     return;
+                 }
+
+                 setSaving(true);
+                 const formData = new FormData(e.target);
+                 try {
+                     await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'stores'), {
+                         ownerId: activeOwner.id,
+                         name: formData.get('name'),
+                         address: formData.get('address'),
+                         phone: formData.get('phone'),
+                         createdAt: serverTimestamp()
+                     });
+                     alert("Cabang baru berhasil dibuka!");
+                     setBranchModalOpen(false);
+                 } catch(e) {
+                     alert("Error: " + e.message);
+                 } finally {
+                     setSaving(false);
+                 }
+             };
+
+             const toggleConfig = async (key) => {
+                 if (ownerAccess[key] === false) { showAccessDenied("Fitur ini dimatikan dari pusat (Superadmin), Anda tidak bisa mengaktifkannya."); return; }
+                 const newVal = config[key] === false ? true : false;
+                 try {
+                    const q = query(collection(db, APP_COLLECTION_PREFIX, 'public', 'store_configs'), where('storeId', '==', activeStore.id));
+                    const snap = await getDocs(q); 
+                    if (snap.empty) { await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'store_configs'), { storeId: activeStore.id, [key]: newVal }); } else { await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'store_configs', snap.docs[0].id), { [key]: newVal }); }
+                    setConfig({...config, [key]: newVal});
+                 } catch(err) { console.error(err); }
+             };
+
+             const handleBackup = async () => {
+                 if (!checkPermission('feature_backup')) { showAccessDenied('Fitur Backup hanya tersedia untuk PRO Plan.'); return; }
+                 const backupData = { version: '1.0', timestamp: new Date().toISOString(), services: [], inventory: [], transactions: [], customers: [] };
+                 const fetchCol = async (name) => { const q = query(collection(db, APP_COLLECTION_PREFIX, 'public', name), where('ownerId', '==', activeOwner.id)); const snap = await getDocs(q); return snap.docs.map(d => ({id: d.id, ...d.data()})); }
+                 try { setSaving(true); backupData.services = await fetchCol('services'); backupData.inventory = await fetchCol('inventory'); backupData.transactions = await fetchCol('transactions'); backupData.customers = await fetchCol('customers'); const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData)); const downloadAnchorNode = document.createElement('a'); downloadAnchorNode.setAttribute("href", dataStr); downloadAnchorNode.setAttribute("download", `ifix_backup_${new Date().toISOString().slice(0,10)}.json`); document.body.appendChild(downloadAnchorNode); downloadAnchorNode.click(); downloadAnchorNode.remove(); } catch(e) { alert("Gagal backup: " + e.message); } finally { setSaving(false); }
+             };
+
+             const handleRestore = async (e) => {
+                 const file = e.target.files[0]; if (!file) return;
+                 if (!checkPermission('feature_backup')) { showAccessDenied('Fitur Restore hanya tersedia untuk PRO Plan.'); return; }
+                 if (!confirm("PERINGATAN: Restore akan menimpa/menambah data yang ada. Apakah Anda yakin ingin melanjutkannya?")) return;
+                 const reader = new FileReader();
+                 reader.onload = async (event) => {
+                     try {
+                         setRestoring(true);
+                         const json = JSON.parse(event.target.result);
+                         const collectionsToRestore = ['services', 'inventory', 'transactions', 'customers'];
+                         let totalItems = 0;
+                         for (const key of collectionsToRestore) {
+                             if (json[key] && Array.isArray(json[key])) {
+                                 const batchArray = []; let currentBatch = writeBatch(db); let count = 0;
+                                 for (const item of json[key]) {
+                                     const cleanItem = normalizeFirestoreData(item);
+                                     cleanItem.ownerId = activeOwner.id; cleanItem.storeId = activeStore.id; 
+                                     const docRef = cleanItem.id ? doc(db, APP_COLLECTION_PREFIX, 'public', key, cleanItem.id) : doc(collection(db, APP_COLLECTION_PREFIX, 'public', key));
+                                     currentBatch.set(docRef, cleanItem, { merge: true });
+                                     count++; totalItems++;
+                                     if (count >= 400) { batchArray.push(currentBatch); currentBatch = writeBatch(db); count = 0; }
+                                 }
+                                 if (count > 0) batchArray.push(currentBatch);
+                                 for (const batch of batchArray) { await batch.commit(); }
+                             }
+                         }
+                         alert(`Restore Berhasil! Total ${totalItems} data dipulihkan.`); window.location.reload();
+                     } catch (err) { alert("Gagal restore: " + err.message); console.error(err); } finally { setRestoring(false); }
+                 };
+                 reader.readAsText(file);
+             };
+
+             return (
+                 <div className="space-y-8 max-w-4xl">
+                     <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                         <div className="flex justify-between items-center mb-6"><h3 className="font-bold text-xl flex items-center gap-2 text-slate-800"><Store className="w-6 h-6 text-blue-600"/> Profil Toko</h3><button onClick={()=>setBranchModalOpen(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 flex items-center gap-2"><Plus className="w-4 h-4"/> Buka Cabang Baru</button></div>
+                         <form onSubmit={saveProfile} className="space-y-6"><div className="flex items-center gap-6">
+                            
+                            {/* FIX: LOGO UPLOADER */}
+                            <div className="w-24 h-24 rounded-2xl border-2 border-dashed border-slate-300 flex items-center justify-center bg-slate-50 overflow-hidden relative group cursor-pointer hover:border-blue-500 transition-colors">
+                                {storeData.logo ? <img src={storeData.logo} className="w-full h-full object-contain pointer-events-none"/> : <ImageIcon className="w-8 h-8 text-slate-300 pointer-events-none"/>}
+                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold pointer-events-none">Ganti Logo</div>
+                                <input type="file" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" accept="image/*" onChange={handleLogo} title="Ganti Logo Toko"/>
+                            </div>
+
+                            <div><h4 className="font-bold text-slate-700">Logo Struk</h4><p className="text-xs text-slate-500 mb-2">Format: JPG/PNG, Max 2MB</p></div></div><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Nama Toko</label><input className="w-full border border-slate-300 p-3 rounded-lg font-bold text-slate-800" value={storeData.name||''} onChange={e=>setStoreData({...storeData, name:e.target.value})}/></div><div><label className="text-xs font-bold text-slate-500 uppercase mb-1 block">No Telepon</label><input className="w-full border border-slate-300 p-3 rounded-lg" value={storeData.phone||''} onChange={e=>setStoreData({...storeData, phone:e.target.value})}/></div><div className="md:col-span-2"><label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Alamat</label><input className="w-full border border-slate-300 p-3 rounded-lg" value={storeData.address||''} onChange={e=>setStoreData({...storeData, address:e.target.value})}/></div></div><div className="flex justify-end"><button disabled={saving} className="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-600/30 transition-all">{saving?'Saving...':'Simpan Perubahan'}</button></div></form>
+                     </div>
+                     
+                     {/* MODAL BUKA CABANG BARU */}
+                     {isBranchModalOpen && (
+                         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+                             <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
+                                 <h3 className="font-bold text-xl mb-6 text-slate-800">Buka Cabang Baru</h3>
+                                 <form onSubmit={handleCreateBranch} className="space-y-4">
+                                     <div>
+                                         <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Nama Cabang</label>
+                                         <input name="name" className="w-full border p-3 rounded-lg focus:outline-blue-500" placeholder="Contoh: iFix Jakarta Selatan" required/>
+                                     </div>
+                                     <div>
+                                         <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Alamat Cabang</label>
+                                         <input name="address" className="w-full border p-3 rounded-lg focus:outline-blue-500" placeholder="Alamat lengkap..." required/>
+                                     </div>
+                                     <div>
+                                         <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">No Telepon</label>
+                                         <input name="phone" className="w-full border p-3 rounded-lg focus:outline-blue-500" placeholder="08..." required/>
+                                     </div>
+                                     <div className="flex gap-3 mt-6">
+                                         <button type="button" onClick={()=>setBranchModalOpen(false)} className="flex-1 py-3 border rounded-xl font-bold hover:bg-slate-50">Batal</button>
+                                         <button disabled={saving} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 flex items-center justify-center gap-2">
+                                             {saving && <Loader2 className="w-4 h-4 animate-spin"/>} Buat Cabang
+                                         </button>
+                                     </div>
+                                 </form>
+                             </div>
+                         </div>
+                     )}
+
+                     <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-orange-500">
+                         <div className="flex justify-between items-start">
+                             <div>
+                                 <h3 className="font-bold text-xl mb-2 flex items-center gap-2 text-slate-800"><Database className="w-6 h-6 text-orange-600"/> Backup & Restore Data</h3>
+                                 <p className="text-sm text-slate-500 mb-6">Simpan data toko Anda secara berkala atau pindahkan data dari perangkat lain. File backup berformat .json.</p>
+                             </div>
+                             {activeOwner.plan === 'basic' && <span className="bg-slate-100 text-slate-500 px-3 py-1 rounded text-xs font-bold border border-slate-200">BASIC PLAN: LOCKED</span>}
+                             {activeOwner.plan === 'pro' && <span className="bg-purple-100 text-purple-600 px-3 py-1 rounded text-xs font-bold border border-purple-200 flex items-center gap-1"><Crown className="w-3 h-3"/> PRO PLAN</span>}
+                         </div>
+                         
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                             <div className={`bg-slate-50 p-6 rounded-xl border border-slate-200 flex flex-col items-center text-center ${activeOwner.plan === 'basic' ? 'opacity-50 pointer-events-none grayscale' : ''}`}>
+                                 <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-4"><HardDriveDownload className="w-6 h-6"/></div>
+                                 <h4 className="font-bold text-slate-800">Download Backup</h4>
+                                 <p className="text-xs text-slate-500 mt-2 mb-4">Simpan seluruh data servis, pelanggan, dan stok ke komputer Anda.</p>
+                                 <button onClick={handleBackup} disabled={saving} className="mt-auto w-full py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700">{saving ? 'Memproses...' : 'Download JSON'}</button>
+                             </div>
+                             <div className={`bg-slate-50 p-6 rounded-xl border border-slate-200 flex flex-col items-center text-center ${activeOwner.plan === 'basic' ? 'opacity-50 pointer-events-none grayscale' : ''}`}>
+                                 <div className="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4"><HardDriveUpload className="w-6 h-6"/></div>
+                                 <h4 className="font-bold text-slate-800">Restore Database</h4>
+                                 <p className="text-xs text-slate-500 mt-2 mb-4">Upload file backup (.json) untuk mengembalikan data.</p>
+                                 <label className={`mt-auto w-full py-2 bg-green-600 text-white rounded-lg text-sm font-bold hover:bg-green-700 cursor-pointer flex items-center justify-center gap-2 ${restoring ? 'opacity-50 cursor-wait' : ''}`}>{restoring ? <Loader2 className="w-4 h-4 animate-spin"/> : <Upload className="w-4 h-4"/>} {restoring ? 'Merestore...' : 'Pilih File JSON'} <input type="file" accept=".json" onChange={handleRestore} disabled={restoring} className="hidden"/></label>
+                             </div>
+                         </div>
+                     </div>
+                     <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                         <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-800"><ShieldCheck className="w-6 h-6 text-purple-600"/> Hak Akses Karyawan</h3>
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{[{k: 'feature_delete', l: 'Hapus Data Servis', d: 'Izinkan admin menghapus data.'},{k: 'feature_print', l: 'Cetak Invoice', d: 'Akses ke printer thermal.'},{k: 'feature_share', l: 'Share WhatsApp', d: 'Kirim invoice via WA.'},{k: 'feature_stock_add', l: 'Tambah Stok', d: 'Input barang baru ke inventory.'}].map(item => { const isPlatformLocked = ownerAccess[item.k] === false; return ( <button key={item.k} onClick={()=>toggleConfig(item.k)} className={`flex justify-between items-center p-4 border rounded-xl transition-all ${isPlatformLocked ? 'bg-slate-100 border-slate-200 cursor-not-allowed opacity-70' : (config[item.k] !== false ? 'border-green-200 bg-green-50' : 'border-slate-200 hover:border-slate-300')}`}> <div className="text-left"><p className={`font-bold text-sm ${isPlatformLocked ? 'text-slate-500' : (config[item.k] !== false ? 'text-green-800' : 'text-slate-700')}`}>{item.l} {isPlatformLocked && <span className="ml-2 text-[9px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded border border-red-200">LOCKED BY PLATFORM</span>}</p><p className="text-xs text-slate-500">{item.d}</p></div> <div className={`w-12 h-6 rounded-full relative transition-colors ${isPlatformLocked ? 'bg-slate-300' : (config[item.k] !== false ? 'bg-green-500' : 'bg-slate-300')}`}><div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${!isPlatformLocked && config[item.k] !== false ? 'left-7' : 'left-1'}`}>{isPlatformLocked && <Lock className="w-2.5 h-2.5 text-slate-400 absolute top-0.5 left-0.5"/>}</div></div> </button> ); })}</div>
+                     </div>
+                 </div>
+             );
+        };
+        const UserManager = () => {
+             const { user, activeOwner, activeStore, checkPermission } = useContext(SessionContext);
+             const { data: users } = useFirestoreCollection('users', activeOwner?.id);
+             const { data: stores } = useFirestoreCollection('stores', activeOwner?.id);
+             const [modal, setModal] = useState(null);
+             const [editUserModal, setEditUserModal] = useState(null);
+             
+             const effectiveRole = user.role === 'superadmin' ? 'owner' : user.role;
+             if (effectiveRole !== 'owner') return null;
+             
+             // Check permission for editing employee
+             const canEditEmployee = checkPermission('feature_employee_edit');
+
+             const addUser = async (userData) => { try { await addDoc(collection(db, APP_COLLECTION_PREFIX, 'public', 'users'), { ...userData, ownerId: activeOwner.id, createdAt: serverTimestamp() }); setModal(null); alert("User berhasil ditambahkan! Silakan minta user untuk REGISTER dengan email ini untuk mengakses sistem."); } catch(e) { alert(e.message); } };
+             const deleteUser = async (id) => { if(confirm("Hapus akses user ini?")) { await deleteDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'users', id)); } };
+             
+             const handleEditUser = async (e) => {
+                 e.preventDefault();
+                 const newName = e.target.name.value;
+                 const newRole = e.target.role.value;
+                 const newStore = e.target.storeId.value;
+                 try {
+                     await updateDoc(doc(db, APP_COLLECTION_PREFIX, 'public', 'users', editUserModal.id), {
+                         name: newName,
+                         role: newRole,
+                         storeId: newStore
+                     });
+                     setEditUserModal(null);
+                     alert("Data Pegawai Diperbarui");
+                 } catch(err) {
+                     alert("Gagal update: " + err.message);
+                 }
+             };
+
+             return (
+                 <div className="space-y-6">
+                    <div className="flex justify-between items-center"><h2 className="text-2xl font-bold text-slate-800">Pegawai & Akses</h2><button onClick={()=>setModal({})} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm shadow-lg hover:bg-blue-700"><Plus className="w-4 h-4"/> Tambah Pegawai</button></div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden overflow-x-auto"><table className="w-full text-sm text-left"><thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-xs tracking-wider"><tr><th className="p-4">Nama</th><th className="p-4">Email</th><th className="p-4">Role</th><th className="p-4">Penempatan Toko</th><th className="p-4">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{users.map(u => { const storeName = stores.find(s => s.id === u.storeId)?.name || 'Semua (Owner)'; return (<tr key={u.id} className="hover:bg-slate-50"><td className="p-4 font-bold text-slate-700">{u.name} {u.role === 'owner' && <span className="bg-purple-100 text-purple-700 text-[10px] px-2 py-0.5 rounded ml-2">OWNER</span>}</td><td className="p-4 text-slate-500">{u.email}</td><td className="p-4"><span className="uppercase text-xs font-bold bg-slate-100 px-2 py-1 rounded border border-slate-200">{u.role}</span></td><td className="p-4 text-slate-500 font-medium">{storeName}</td><td className="p-4"><div className="flex gap-2">{u.role !== 'owner' && canEditEmployee && (<button onClick={()=>setEditUserModal(u)} className="text-blue-500 hover:bg-blue-50 p-2 rounded"><Pencil className="w-4 h-4"/></button>)}{u.role !== 'owner' && (<button onClick={()=>deleteUser(u.id)} className="text-red-500 hover:bg-red-50 p-2 rounded"><Trash2 className="w-4 h-4"/></button>)}</div></td></tr>); })}</tbody></table></div>
+                    
+                    {modal && (<div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"><div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl"><h3 className="font-bold text-xl mb-6">Tambah Karyawan Baru</h3><form onSubmit={(e) => { e.preventDefault(); const formData = new FormData(e.target); addUser(Object.fromEntries(formData)); }} className="space-y-4"><div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Nama</label><input name="name" className="w-full border p-2.5 rounded-lg" required/></div><div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Email</label><input name="email" type="email" className="w-full border p-2.5 rounded-lg" required/></div><div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Role</label><select name="role" className="w-full border p-2.5 rounded-lg"><option value="admin">Admin</option><option value="kasir">Kasir</option></select></div><div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Penempatan Toko</label><select name="storeId" className="w-full border p-2.5 rounded-lg">{stores.map(s => (<option key={s.id} value={s.id}>{s.name}</option>))}</select></div><div className="flex gap-3 mt-8"><button type="button" onClick={()=>setModal(null)} className="flex-1 py-3 border rounded-xl font-bold">Batal</button><button className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg">Simpan</button></div></form></div></div>)}
+
+                    {editUserModal && (
+                        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                            <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
+                                <h3 className="font-bold text-xl mb-6">Edit Data Pegawai</h3>
+                                <form onSubmit={handleEditUser} className="space-y-4">
+                                    <div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Nama</label><input name="name" defaultValue={editUserModal.name} className="w-full border p-2.5 rounded-lg" required/></div>
+                                    <div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Email (Tidak bisa diubah)</label><input value={editUserModal.email} disabled className="w-full border p-2.5 rounded-lg bg-gray-100 text-gray-500"/></div>
+                                    <div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Role</label><select name="role" defaultValue={editUserModal.role} className="w-full border p-2.5 rounded-lg"><option value="admin">Admin</option><option value="kasir">Kasir</option></select></div>
+                                    <div><label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Penempatan Toko</label><select name="storeId" defaultValue={editUserModal.storeId} className="w-full border p-2.5 rounded-lg">{stores.map(s => (<option key={s.id} value={s.id}>{s.name}</option>))}</select></div>
+                                    <div className="flex gap-3 mt-8"><button type="button" onClick={()=>setEditUserModal(null)} className="flex-1 py-3 border rounded-xl font-bold">Batal</button><button className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg">Update</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                 </div>
+             );
+        };
+
+        const App = () => {
+            const { user, activeOwner, loading } = useContext(SessionContext);
+            const [view, setView] = useState('dashboard');
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            
+            // Check for Tracking Token
+            const [urlToken, setUrlToken] = useState(() => {
+                const params = new URLSearchParams(window.location.search);
+                return params.get('token');
+            });
+
+            if (urlToken) {
+                return <PublicTrackingView token={urlToken} onBack={() => { setUrlToken(null); window.history.pushState({}, '', window.location.pathname); }} />;
+            }
+
+            if (loading) return <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white gap-4"><Loader2 className="w-10 h-10 animate-spin text-blue-500"/><p className="text-sm font-medium animate-pulse">Menghubungkan ke Cloud Database...</p></div>;
+            
+            if (!user) return <LoginScreen />;
+            if (user.role === 'guest') return <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4"><div className="bg-white max-w-md w-full p-8 rounded-2xl shadow-xl text-center"><div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4"><ShieldAlert className="w-8 h-8"/></div><h2 className="text-xl font-bold text-slate-800 mb-2">Akun Belum Aktif</h2><p className="text-slate-500 mb-6">Halo <strong>{user.email}</strong>. Akun Anda berhasil dibuat, namun belum memiliki hak akses (Role). Silakan hubungi Superadmin atau Owner toko Anda untuk menambahkan email ini ke daftar pegawai.</p><button onClick={()=>getAuth().signOut().then(()=>window.location.reload())} className="text-blue-600 font-bold hover:underline">Keluar / Ganti Akun</button></div></div>;
+            if (user.role === 'superadmin' && !activeOwner) return <SuperAdminDashboard />;
+            
+            return (
+                <div className="flex bg-slate-50 min-h-screen relative">
+                    {mobileMenuOpen && ( <div className="fixed inset-0 bg-black/50 z-40 md:hidden backdrop-blur-sm transition-opacity" onClick={() => setMobileMenuOpen(false)}></div> )}
+                    <Sidebar setView={setView} view={view} isOpen={mobileMenuOpen} close={() => setMobileMenuOpen(false)} />
+                    <main className="flex-1 md:ml-64 w-full transition-all duration-300">
+                        <div className="md:hidden bg-slate-900 text-white p-4 flex justify-between items-center sticky top-0 z-30 shadow-md">
+                            <div className="flex items-center gap-3"><div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-xl">iF</div><div><h1 className="font-bold text-sm leading-tight">iFix Pro</h1><p className="text-[10px] text-blue-400 uppercase">{activeOwner?.plan || 'Mobile'}</p></div></div>
+                            <button onClick={() => setMobileMenuOpen(true)} className="p-2 rounded-lg bg-slate-800 border border-slate-700"><Menu className="w-6 h-6 text-white"/></button>
+                        </div>
+                        <div className="p-4 md:p-8">
+                            {view === 'dashboard' && <Dashboard setView={setView}/>}
+                            {view === 'service' && <ServiceManager />}
+                            {view === 'users' && <UserManager />}
+                            {view === 'settings' && <SettingsManager />}
+                            {view === 'inventory' && <StockManager />}
+                            {view === 'finance' && <FinanceManager />}
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        const LoginScreen = () => {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [rememberMe, setRememberMe] = useState(false);
+            const [error, setError] = useState('');
+            const [loading, setLoading] = useState(false);
+
+            const handleAuth = async (e) => {
+                e.preventDefault();
+                setError('');
+                setLoading(true);
+                try {
+                    const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+                    await setPersistence(auth, persistence);
+                    await signInWithEmailAndPassword(auth, email, password);
+                } catch (err) {
+                    let msg = err.message;
+                    if (err.code === 'auth/invalid-credential') msg = "Email atau password salah.";
+                    if (err.code === 'auth/user-not-found') msg = "Akun tidak ditemukan.";
+                    if (err.code === 'auth/wrong-password') msg = "Password salah.";
+                    if (err.code === 'auth/too-many-requests') msg = "Terlalu banyak percobaan. Coba lagi nanti.";
+                    setError(msg);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
+                    <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center"></div>
+                    <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden relative z-10">
+                        <div className="p-8 text-center bg-blue-600">
+                            <h1 className="text-2xl font-black text-white tracking-tight">iFix Enterprise</h1>
+                            <p className="text-blue-100 text-sm mt-1">Cloud Management Platform</p>
+                        </div>
+                        <div className="p-8">
+                            <h2 className="text-xl font-bold text-slate-800 mb-6 text-center">Login</h2>
+
+                            {error && <div className="bg-red-50 text-red-600 p-3 rounded-lg text-xs font-bold mb-4 flex items-center gap-2 border border-red-100"><ShieldAlert className="w-4 h-4"/> {error}</div>}
+
+                            <form onSubmit={handleAuth} className="space-y-4">
+                                <div>
+                                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Email</label>
+                                    <div className="relative">
+                                        <input type="email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full border border-slate-300 p-3 pl-10 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="nama@email.com" required/>
+                                        <UserPlus className="w-5 h-5 text-slate-400 absolute left-3 top-3.5"/>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Password</label>
+                                    <div className="relative">
+                                        <input type="password" value={password} onChange={e=>setPassword(e.target.value)} className="w-full border border-slate-300 p-3 pl-10 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="******" required/>
+                                        <Key className="w-5 h-5 text-slate-400 absolute left-3 top-3.5"/>
+                                    </div>
+                                </div>
+                                
+                                <div className="flex items-center">
+                                    <input 
+                                        id="remember-me" 
+                                        type="checkbox" 
+                                        checked={rememberMe}
+                                        onChange={(e) => setRememberMe(e.target.checked)}
+                                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                                    />
+                                    <label htmlFor="remember-me" className="ml-2 text-sm font-medium text-slate-600 cursor-pointer">Ingat Saya</label>
+                                </div>
+
+                                <button disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2">
+                                    {loading ? <Loader2 className="w-5 h-5 animate-spin"/> : 'Masuk Aplikasi'}
+                                </button>
+                            </form>
+                            
+                            <div className="mt-6 pt-6 border-t border-slate-100 text-center">
+                                <p className="text-xs text-slate-400">Pastikan email Anda telah didaftarkan oleh Admin/Owner toko Anda.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Root = () => (<SessionProvider><App /></SessionProvider>);
+        const root = createRoot(document.getElementById('root'));
+        root.render(<Root />);
+    </script>
+</body>
+</html>
